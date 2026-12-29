@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS stores (
   pix_key text,
   pix_holder text,
   published_in_marketplace boolean NOT NULL DEFAULT true,
+  status_notify_mode text NOT NULL DEFAULT 'merchant_manual',
   blocked_at timestamptz,
   next_order_seq integer NOT NULL DEFAULT 1,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -77,6 +78,7 @@ CREATE TABLE IF NOT EXISTS stores (
 );
 CREATE INDEX IF NOT EXISTS stores_owner_idx ON stores(owner_id);
 CREATE INDEX IF NOT EXISTS stores_slug_idx ON stores(slug);
+ALTER TABLE stores ADD COLUMN IF NOT EXISTS status_notify_mode text NOT NULL DEFAULT 'merchant_manual';
 
 CREATE TABLE IF NOT EXISTS delivery_zones (
   id text PRIMARY KEY,
@@ -261,6 +263,20 @@ CREATE TABLE IF NOT EXISTS whatsapp_dispatch_logs (
   sent_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS whatsapp_dispatch_logs_store_idx ON whatsapp_dispatch_logs(store_id);
+
+CREATE TABLE IF NOT EXISTS order_status_notifications (
+  id text PRIMARY KEY,
+  job_key text NOT NULL UNIQUE,
+  store_id text NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  order_id text NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  status text NOT NULL,
+  recipient_name text NOT NULL,
+  recipient_phone text NOT NULL,
+  message text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS order_status_notifications_store_sent_idx ON order_status_notifications(store_id, sent_at);
 
 CREATE TABLE IF NOT EXISTS customers (
   phone text PRIMARY KEY,

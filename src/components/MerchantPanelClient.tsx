@@ -20,6 +20,7 @@ import {
   Shield,
   CreditCard,
   Edit3,
+  Bot,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { OrderStatusBadge, SubscriptionStatusBadge } from './StatusBadge';
@@ -137,6 +138,7 @@ interface StoreRow {
   pixKey: string | null;
   pixHolder: string | null;
   publishedInMarketplace: boolean;
+  statusNotifyMode: string;
 }
 
 export function MerchantPanelClient({
@@ -273,6 +275,17 @@ export function MerchantPanelClient({
       setError(d.error || 'Erro ao atualizar status.');
       return;
     }
+    if (d.queuedForRobot) {
+      flashNotice(
+        'Status atualizado! Aviso enfileirado para envio automático pelo WhatsApp do Hiper Fome.'
+      );
+      if (d.whatsappCustomerUrl) {
+        setLastWhatsappUrl(d.whatsappCustomerUrl);
+      }
+      loadOrders();
+      return;
+    }
+
     flashNotice('Status do pedido atualizado!');
     loadOrders();
     if (d.whatsappCustomerUrl) {
@@ -720,14 +733,38 @@ export function MerchantPanelClient({
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={loadOrders}
-                className="btn-hf-secondary min-h-[36px] text-xs px-3"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Atualizar
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTab('store')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold border cursor-pointer transition ${
+                    store.statusNotifyMode === 'hiperfome_auto'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-white text-[#555] border-[#DDD] hover:bg-[#F5F5F5]'
+                  }`}
+                  title="Clique para alterar em Minha Loja"
+                >
+                  {store.statusNotifyMode === 'hiperfome_auto' ? (
+                    <>
+                      <Bot className="w-3.5 h-3.5" />
+                      Status: Automático pelo Hiper Fome
+                    </>
+                  ) : (
+                    <>
+                      <MessageCircle className="w-3.5 h-3.5 text-[#128C7E]" />
+                      Status: Pelo meu WhatsApp
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={loadOrders}
+                  className="btn-hf-secondary min-h-[36px] text-xs px-3"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Atualizar
+                </button>
+              </div>
             </div>
 
             {orders.length === 0 ? (
@@ -1281,6 +1318,74 @@ export function MerchantPanelClient({
                   value={store.state ?? ''}
                   onChange={(e) => setStore({ ...store, state: e.target.value })}
                 />
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-[#FFFDF5] border border-[#EAB32B]/70 space-y-3">
+              <div className="space-y-0.5">
+                <h3 className="font-black text-sm text-[#1A1A1A] flex items-center gap-2">
+                  <Bot className="w-4 h-4 text-[#D93829]" />
+                  Envio de aviso ao mudar status do pedido
+                </h3>
+                <p className="text-xs text-[#666]">
+                  Escolha como o cliente será avisado no WhatsApp quando você alterar o status do pedido (Confirmado, Em preparo, Saiu para entrega/Pronto, Concluído ou Cancelado).
+                </p>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <label
+                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition flex gap-3 items-start ${
+                    (store.statusNotifyMode || 'merchant_manual') !== 'hiperfome_auto'
+                      ? 'border-[#D93829] bg-red-50/40'
+                      : 'border-[#E6E6E6] bg-white hover:border-[#CCC]'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="statusNotifyMode"
+                    value="merchant_manual"
+                    checked={(store.statusNotifyMode || 'merchant_manual') !== 'hiperfome_auto'}
+                    onChange={() =>
+                      setStore({ ...store, statusNotifyMode: 'merchant_manual' })
+                    }
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-sm font-extrabold text-[#1A1A1A] flex items-center gap-1.5">
+                      <MessageCircle className="w-4 h-4 text-[#128C7E]" />
+                      Pelo meu próprio WhatsApp (manual)
+                    </span>
+                    <span className="block text-xs text-[#666]">
+                      Ao mudar o status, o sistema pergunta se você deseja abrir seu WhatsApp para enviar a mensagem ao cliente.
+                    </span>
+                  </div>
+                </label>
+                <label
+                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition flex gap-3 items-start ${
+                    store.statusNotifyMode === 'hiperfome_auto'
+                      ? 'border-emerald-600 bg-emerald-50/50'
+                      : 'border-[#E6E6E6] bg-white hover:border-[#CCC]'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="statusNotifyMode"
+                    value="hiperfome_auto"
+                    checked={store.statusNotifyMode === 'hiperfome_auto'}
+                    onChange={() =>
+                      setStore({ ...store, statusNotifyMode: 'hiperfome_auto' })
+                    }
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-sm font-extrabold text-[#1A1A1A] flex items-center gap-1.5">
+                      <Bot className="w-4 h-4 text-emerald-700" />
+                      Pelo WhatsApp do Hiper Fome (automático)
+                    </span>
+                    <span className="block text-xs text-[#666]">
+                      O robô do Hiper Fome envia automaticamente uma mensagem destacando sua loja, número do pedido e todos os dados.
+                    </span>
+                  </div>
+                </label>
               </div>
             </div>
 

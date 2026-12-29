@@ -88,6 +88,7 @@ export const stores = pgTable(
     pixKey: text('pix_key'),
     pixHolder: text('pix_holder'),
     publishedInMarketplace: boolean('published_in_marketplace').notNull().default(true),
+    statusNotifyMode: text('status_notify_mode').notNull().default('merchant_manual'), // 'merchant_manual' | 'hiperfome_auto'
     blockedAt: timestamp('blocked_at', { withTimezone: true }),
     nextOrderSeq: integer('next_order_seq').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -343,6 +344,32 @@ export const whatsappDispatchLogs = pgTable(
     sentAt: timestamp('sent_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index('whatsapp_dispatch_logs_store_idx').on(table.storeId)]
+);
+
+export const orderStatusNotifications = pgTable(
+  'order_status_notifications',
+  {
+    id: text('id').primaryKey(),
+    jobKey: text('job_key').notNull().unique(),
+    storeId: text('store_id')
+      .notNull()
+      .references(() => stores.id, { onDelete: 'cascade' }),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    status: text('status').notNull(),
+    recipientName: text('recipient_name').notNull(),
+    recipientPhone: text('recipient_phone').notNull(),
+    message: text('message').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('order_status_notifications_store_sent_idx').on(
+      table.storeId,
+      table.sentAt
+    ),
+  ]
 );
 
 export const customers = pgTable('customers', {

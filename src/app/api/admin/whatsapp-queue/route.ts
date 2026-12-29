@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { asc, eq, gte, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db';
 import {
   orders,
+  orderStatusNotifications,
   platformSettings,
   stores,
   whatsappDispatchLogs,
@@ -30,7 +31,7 @@ async function authorizeQueueRequest(req: Request): Promise<boolean> {
 
 export interface WhatsappQueueItem {
   jobKey: string;
-  kind: 'new_order_store';
+  kind: 'new_order_store' | 'order_status_customer';
   companyId: string;
   companyName: string;
   referenceId: string;
@@ -50,12 +51,22 @@ export async function GET(req: Request) {
   const todayKey = getBrDateKey(now);
   const cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  const [recentOrders, allStores, sentLogs] = await Promise.all([
+  const [recentOrders, pendingStatusNotes, allStores, sentLogs] = await Promise.all([
     db
       .select()
       .from(orders)
       .where(gte(orders.createdAt, cutoff))
       .orderBy(asc(orders.createdAt)),
+    db
+      .select()
+      .from(orderStatusNotifications)
+      .where(
+        and(
+          isNull(orderStatusNotifications.sentAt),
+          gte(orderStatusNotifications.createdAt, cutoff)
+        )
+      )
+      .orderBy(asc(orderStatusNotifications.createdAt)),
     db.select().from(stores),
     db
       .select({ jobKey: whatsappDispatchLogs.jobKey })
@@ -128,6 +139,29 @@ export async function GET(req: Request) {
     });
   }
 
+  for (const n of pendingStatusNotes) {
+    if (sentSet.has(n.jobKey)) continue;
+    const store = storeMap.get(n.storeId);
+    if (!store || store.blockedAt) continue;
+
+    const phone = normalizeBrWhatsapp(n.recipientPhone);
+    if (!phone || phone.length < 12) continue;
+
+    items.push({
+      jobKey: n.jobKey,
+      kind: 'order_status_customer',
+      companyId: n.storeId,
+      companyName: store.name,
+      referenceId: n.orderId,
+      recipientName: `${n.recipientName} (Cliente)`,
+      phone,
+      message: n.message,
+      scheduledFor: n.createdAt.toISOString(),
+    });
+  }
+
+  items.sort((a, b) => a.scheduledFor.localeCompare(b.scheduledFor));
+
   // evita lint unused ne
   void ne;
 
@@ -186,6 +220,13 @@ export async function POST(req: Request) {
         sentAt: now,
       })
       .onConflictDoNothing({ target: whatsappDispatchLogs.jobKey });
+
+    if (d.jobKey.startsWith('order_status:')) {
+      await db
+        .update(orderStatusNotifications)
+        .set({ sentAt: now })
+        .where(eq(orderStatusNotifications.jobKey, d.jobKey));
+    }
 
     return NextResponse.json({ ok: true, ack: d.jobKey });
   }

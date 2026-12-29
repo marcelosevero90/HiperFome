@@ -56,6 +56,7 @@ const updateSchema = z.object({
   pixKey: z.string().trim().max(160).optional().nullable(),
   pixHolder: z.string().trim().max(120).optional().nullable(),
   publishedInMarketplace: z.boolean().optional(),
+  statusNotifyMode: z.enum(['merchant_manual', 'hiperfome_auto']).optional(),
 });
 
 export async function PUT(req: Request) {
@@ -132,6 +133,9 @@ export async function PUT(req: Request) {
       ...(d.pixHolder !== undefined ? { pixHolder: d.pixHolder } : {}),
       ...(d.publishedInMarketplace !== undefined
         ? { publishedInMarketplace: d.publishedInMarketplace }
+        : {}),
+      ...(d.statusNotifyMode !== undefined
+        ? { statusNotifyMode: d.statusNotifyMode }
         : {}),
       updatedAt: new Date(),
     })
