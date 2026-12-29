@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Search, ClipboardList, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Search, ClipboardList, ExternalLink, MessageCircle } from 'lucide-react';
 import { HiperFomeLogo } from '@/components/HiperFomeLogo';
 import { OrderStatusBadge } from '@/components/StatusBadge';
 import { formatCentsBRL, formatDateTimeBR } from '@/lib/validators';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
 
 interface OrderSummary {
   id?: string;
@@ -125,6 +126,17 @@ export default function MeusPedidosPage() {
             ))}
           </div>
         )}
+        <p className="text-center text-xs pt-2">
+          <a
+            href={SUPPORT_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-bold text-[#128C7E] hover:underline"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
+          </a>
+        </p>
       </main>
     </div>
   );

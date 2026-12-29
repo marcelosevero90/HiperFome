@@ -14,10 +14,12 @@ import {
   Loader2,
   RefreshCw,
   Info,
+  MessageCircle,
 } from 'lucide-react';
 import { HiperFomeLogo } from '@/components/HiperFomeLogo';
 import { NativeDialog } from '@/components/NativeDialog';
 import { formatCentsBRL, formatDateBR } from '@/lib/validators';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
 
 interface PlanItem {
   id: string;
@@ -305,7 +307,7 @@ export default function PlanosPage() {
                 <div>
                   {p.isTestOnly ? (
                     <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white border border-amber-400 text-amber-900 mb-2">
-                      Exclusivo para testes (somente sua conta)
+                      Exclusivo para testes Mercado Pago
                     </span>
                   ) : (
                     <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#EAB32B] text-[#1A1A1A] mb-2">
@@ -348,6 +350,17 @@ export default function PlanosPage() {
             </div>
           ))}
         </div>
+        <p className="text-center text-xs pt-2">
+          <a
+            href={SUPPORT_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-bold text-[#128C7E] hover:underline"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            Precisa de ajuda? WhatsApp {SUPPORT_WHATSAPP_DISPLAY}
+          </a>
+        </p>
       </main>
 
       <NativeDialog

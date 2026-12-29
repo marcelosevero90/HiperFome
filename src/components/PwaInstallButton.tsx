@@ -90,10 +90,13 @@ export function PwaInstallButton({
         <button
           type="button"
           onClick={handleClick}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1A1A1A] text-white text-xs font-bold hover:bg-[#333] cursor-pointer whitespace-nowrap"
+          title={`Instalar ${appName}`}
+          aria-label={`Instalar ${appName}`}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 rounded-full bg-[#1A1A1A] text-white text-[11px] sm:text-xs font-bold hover:bg-[#333] cursor-pointer whitespace-nowrap shrink-0"
         >
-          <Download className="w-3.5 h-3.5" />
-          Instalar App
+          <Download className="w-3.5 h-3.5 shrink-0" />
+          <span className="sm:hidden">App</span>
+          <span className="hidden sm:inline">Instalar App</span>
         </button>
       )}
 

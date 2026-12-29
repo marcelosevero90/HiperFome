@@ -14,10 +14,12 @@ import {
   Bike,
   ArrowRight,
   Sparkles,
+  MessageCircle,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { PwaInstallButton } from './PwaInstallButton';
 import { formatCentsBRL } from '@/lib/validators';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
 
 export interface MarketplaceStoreItem {
   id: string;
@@ -112,14 +114,15 @@ export function MarketplaceClient({
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PwaInstallButton appName="Hiper Fome" />
             <Link
               href="/entrar"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D93829] text-white text-xs sm:text-sm font-bold hover:bg-[#B92B1E] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-[#D93829] text-white text-xs sm:text-sm font-extrabold hover:bg-[#B92B1E] whitespace-nowrap shadow-sm"
             >
-              <User className="w-4 h-4" />
-              Entrar
+              <User className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Lojista</span>
+              <span className="hidden sm:inline">Área do Lojista</span>
             </Link>
           </div>
         </div>
@@ -144,6 +147,17 @@ export function MarketplaceClient({
               placeholder="Buscar restaurante, lanche, pizza, cidade..."
               className="w-full h-12 pl-11 pr-4 rounded-xl bg-white border-2 border-transparent focus:border-[#D93829] outline-none text-sm sm:text-base font-medium shadow-md"
             />
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 md:hidden">
+            <Link
+              href="/entrar"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1A1A] text-white text-xs font-extrabold shadow-sm"
+            >
+              <Store className="w-3.5 h-3.5 text-[#EAB32B]" />
+              Sou lojista — Acessar Painel
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>
@@ -303,9 +317,20 @@ export function MarketplaceClient({
           </div>
         </section>
 
-        <footer className="text-center text-xs text-[#777] py-4 space-y-1">
+        <footer className="text-center text-xs text-[#777] py-4 space-y-2">
           <p className="font-bold text-[#444]">
             HIPER FOME — Pra hora que a fome te ataca
+          </p>
+          <p>
+            <a
+              href={SUPPORT_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#25D366]/15 text-[#128C7E] font-bold hover:bg-[#25D366]/25"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
+            </a>
           </p>
           <p>
             © {new Date().getFullYear()} FMS Sistemas •{' '}
@@ -350,10 +375,10 @@ export function MarketplaceClient({
           </Link>
           <Link
             href="/entrar"
-            className="flex flex-col items-center justify-center gap-0.5 text-white font-bold text-[11px]"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#1A1A1A] font-black text-[11px] bg-white/30"
           >
             <User className="w-5 h-5" />
-            <span>Lojista</span>
+            <span>Área Lojista</span>
           </Link>
         </div>
       </nav>

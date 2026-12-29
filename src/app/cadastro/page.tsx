@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
+import { ArrowLeft, Loader2, Sparkles, MessageCircle } from 'lucide-react';
 import { HiperFomeLogo } from '@/components/HiperFomeLogo';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
 
 export default function CadastroPage() {
   const router = useRouter();
@@ -164,6 +165,18 @@ export default function CadastroPage() {
               <Link href="/entrar" className="text-[#D93829] font-bold hover:underline">
                 Entrar
               </Link>
+            </p>
+
+            <p className="text-center text-xs">
+              <a
+                href={SUPPORT_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-bold text-[#128C7E] hover:underline"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Suporte: {SUPPORT_WHATSAPP_DISPLAY}
+              </a>
             </p>
           </form>
         </div>

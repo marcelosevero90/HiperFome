@@ -28,7 +28,8 @@ import { ImageUploader } from './ImageUploader';
 import { AiAssistantWidget } from './AiAssistantWidget';
 import { formatCentsBRL, formatDateTimeBR, formatDateBR } from '@/lib/validators';
 import { parseHours, parsePaymentMethods, type DayHour } from '@/lib/store-hours';
-import type { OrderItemSnapshot } from '@/lib/whatsapp-messages';
+import { ORDER_STATUS_META, type OrderItemSnapshot } from '@/lib/whatsapp-messages';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
 
 interface OrderRow {
   id: string;
@@ -168,6 +169,12 @@ export function MerchantPanelClient({
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [lastWhatsappUrl, setLastWhatsappUrl] = useState<string | null>(null);
+  const [whatsappPrompt, setWhatsappPrompt] = useState<{
+    orderNumber: number;
+    customerName: string;
+    statusLabel: string;
+    url: string;
+  } | null>(null);
   const [printOrder, setPrintOrder] = useState<OrderRow | null>(null);
 
   // Form nova categoria
@@ -266,11 +273,17 @@ export function MerchantPanelClient({
       setError(d.error || 'Erro ao atualizar status.');
       return;
     }
-    flashNotice('Status atualizado! Abrindo WhatsApp do cliente...');
+    flashNotice('Status do pedido atualizado!');
     loadOrders();
     if (d.whatsappCustomerUrl) {
       setLastWhatsappUrl(d.whatsappCustomerUrl);
-      window.open(d.whatsappCustomerUrl, '_blank', 'noopener,noreferrer');
+      const statusLabel = ORDER_STATUS_META[status]?.label ?? status;
+      setWhatsappPrompt({
+        orderNumber: d.order?.orderNumber ?? 0,
+        customerName: d.order?.customerName ?? 'cliente',
+        statusLabel,
+        url: d.whatsappCustomerUrl,
+      });
     }
   }
 
@@ -555,6 +568,15 @@ export function MerchantPanelClient({
           </div>
 
           <div className="flex flex-wrap gap-2 shrink-0">
+            <a
+              href={SUPPORT_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-hf-secondary text-xs min-h-[38px] px-3 text-[#128C7E] border-emerald-300"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              Suporte {SUPPORT_WHATSAPP_DISPLAY}
+            </a>
             <button
               type="button"
               onClick={async () => {
@@ -1566,6 +1588,57 @@ export function MerchantPanelClient({
           <p className="font-bold">TOTAL: {formatCentsBRL(printOrder.totalCents)}</p>
         </div>
       )}
+
+      <footer className="max-w-6xl mx-auto px-4 pt-2 pb-6 text-center text-xs text-[#777] no-print">
+        <a
+          href={SUPPORT_WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 font-bold text-[#128C7E] hover:underline"
+        >
+          <MessageCircle className="w-3.5 h-3.5" />
+          Precisa de ajuda? Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
+        </a>
+      </footer>
+
+      {/* Confirmação antes de abrir WhatsApp do cliente */}
+      <NativeDialog
+        open={Boolean(whatsappPrompt)}
+        onClose={() => setWhatsappPrompt(null)}
+        title="Enviar aviso no WhatsApp?"
+        maxWidth="420px"
+      >
+        {whatsappPrompt && (
+          <div className="space-y-4">
+            <p className="text-sm text-[#333] leading-relaxed">
+              O pedido <strong>#{whatsappPrompt.orderNumber}</strong> foi atualizado para{' '}
+              <strong>{whatsappPrompt.statusLabel}</strong>. Deseja enviar uma mensagem para{' '}
+              <strong>{whatsappPrompt.customerName}</strong> no WhatsApp agora?
+            </p>
+            <div className="flex flex-col-reverse sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={() => setWhatsappPrompt(null)}
+                className="btn-hf-secondary flex-1"
+              >
+                Não enviar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const url = whatsappPrompt.url;
+                  setWhatsappPrompt(null);
+                  window.open(url, '_blank', 'noopener,noreferrer');
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#25D366] hover:bg-[#1EBE5D] text-white font-extrabold text-sm cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Sim, abrir WhatsApp
+              </button>
+            </div>
+          </div>
+        )}
+      </NativeDialog>
 
       <AiAssistantWidget
         onProductCreated={() => {

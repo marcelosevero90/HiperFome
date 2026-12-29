@@ -33,6 +33,7 @@ import {
   buildWhatsappUrl,
 } from '@/lib/validators';
 import type { DayHour, PaymentMethodsConfig } from '@/lib/store-hours';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
 
 export interface StoreOptionItem {
   id: string;
@@ -1459,11 +1460,32 @@ export function StorefrontClient({
               )}
             </div>
 
-            <div className="pt-3 border-t border-[#EFEFEF]">
+            <div className="pt-3 border-t border-[#EFEFEF] flex flex-wrap items-center justify-between gap-3">
               <PwaInstallButton appName={store.name} variant="banner" />
+              <a
+                href={SUPPORT_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#128C7E] hover:underline"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Suporte técnico: {SUPPORT_WHATSAPP_DISPLAY}
+              </a>
             </div>
           </div>
         )}
+
+        <footer className="pt-6 pb-2 text-center text-[11px] text-[#777]">
+          <a
+            href={SUPPORT_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-[#666] hover:text-[#128C7E]"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+            Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
+          </a>
+        </footer>
       </main>
 
       {/* Barra inferior amarela fixa (4 ícones) fiel ao folheto */}

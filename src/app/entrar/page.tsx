@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, MessageCircle } from 'lucide-react';
 import { HiperFomeLogo } from '@/components/HiperFomeLogo';
+import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
 
 export default function EntrarPage() {
   const router = useRouter();
@@ -103,6 +104,18 @@ export default function EntrarPage() {
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Entrar
             </button>
+
+            <p className="text-center text-xs pt-1">
+              <a
+                href={SUPPORT_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-bold text-[#128C7E] hover:underline"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Suporte: {SUPPORT_WHATSAPP_DISPLAY}
+              </a>
+            </p>
           </form>
         </div>
       </main>
