@@ -5,6 +5,7 @@ import { stores, users, subscriptions, payments, orders, plans } from '@/db/sche
 import { requireSuperAdmin } from '@/lib/auth';
 import { isMercadoPagoConfigured } from '@/lib/billing/mercadopago';
 import { getEmailProvider } from '@/lib/notifications/email';
+import { getDeepseekConfig } from '@/lib/ai/deepseek';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,6 +92,8 @@ export async function GET() {
     .filter((p) => p.status === 'paid')
     .reduce((acc, p) => acc + p.amountCents, 0);
 
+  const aiCfg = await getDeepseekConfig();
+
   return NextResponse.json({
     ok: true,
     infra: {
@@ -98,6 +101,8 @@ export async function GET() {
       blobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim()),
       mercadopagoConfigured: isMercadoPagoConfigured(),
       emailProvider: getEmailProvider(),
+      aiConfigured: Boolean(aiCfg.enabled && aiCfg.apiKey),
+      aiModel: aiCfg.model,
     },
     kpis: {
       storesTotal: allStores.length,

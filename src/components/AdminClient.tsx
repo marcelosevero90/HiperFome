@@ -14,6 +14,9 @@ import {
   CheckCircle2,
   CalendarPlus,
   Database,
+  Sparkles,
+  Loader2,
+  Trash2,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { SubscriptionStatusBadge } from './StatusBadge';
@@ -25,6 +28,8 @@ interface OverviewData {
     blobConfigured: boolean;
     mercadopagoConfigured: boolean;
     emailProvider: string;
+    aiConfigured?: boolean;
+    aiModel?: string;
   };
   kpis: {
     storesTotal: number;
@@ -78,8 +83,33 @@ interface OverviewData {
 
 export default function AdminClient() {
   const [data, setData] = useState<OverviewData | null>(null);
-  const [tab, setTab] = useState<'stores' | 'users' | 'payments'>('stores');
+  const [tab, setTab] = useState<'stores' | 'users' | 'payments' | 'ai'>('stores');
   const [error, setError] = useState('');
+
+  // Parâmetros de IA DeepSeek
+  const [aiEnabled, setAiEnabled] = useState(true);
+  const [aiModel, setAiModel] = useState<'deepseek-chat' | 'deepseek-reasoner'>('deepseek-chat');
+  const [aiKeyInput, setAiKeyInput] = useState('');
+  const [aiHasKey, setAiHasKey] = useState(false);
+  const [aiMaskedKey, setAiMaskedKey] = useState('');
+  const [aiKeySource, setAiKeySource] = useState<'db' | 'env' | 'none'>('none');
+  const [savingAi, setSavingAi] = useState(false);
+  const [testingAi, setTestingAi] = useState(false);
+  const [aiMsg, setAiMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const loadSettings = useCallback(async () => {
+    const res = await fetch('/api/admin/settings', { cache: 'no-store' });
+    if (!res.ok) return;
+    const json = await res.json();
+    const s = json.settings;
+    if (s) {
+      setAiEnabled(Boolean(s.aiHelpEnabled));
+      setAiModel(s.deepseekModel === 'deepseek-reasoner' ? 'deepseek-reasoner' : 'deepseek-chat');
+      setAiHasKey(Boolean(s.hasDeepseekApiKey));
+      setAiMaskedKey(s.maskedKey ?? '');
+      setAiKeySource(s.keySource ?? 'none');
+    }
+  }, []);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/admin/overview', { cache: 'no-store' });
@@ -94,7 +124,76 @@ export default function AdminClient() {
 
   useEffect(() => {
     load();
-  }, [load]);
+    loadSettings();
+  }, [load, loadSettings]);
+
+  async function saveAiSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingAi(true);
+    setAiMsg(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          aiHelpEnabled: aiEnabled,
+          deepseekModel: aiModel,
+          ...(aiKeyInput.trim() ? { deepseekApiKey: aiKeyInput.trim() } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setAiMsg({ ok: false, text: json.error || 'Erro ao salvar parâmetros.' });
+        return;
+      }
+      setAiKeyInput('');
+      setAiMsg({ ok: true, text: 'Parâmetros de IA salvos com segurança (criptografado AES-256)!' });
+      loadSettings();
+      load();
+    } finally {
+      setSavingAi(false);
+    }
+  }
+
+  async function clearAiKey() {
+    if (!window.confirm('Remover a chave DeepSeek salva no banco?')) return;
+    const res = await fetch('/api/admin/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clearDeepseekApiKey: true }),
+    });
+    if (res.ok) {
+      setAiMsg({ ok: true, text: 'Chave removida do banco.' });
+      loadSettings();
+      load();
+    }
+  }
+
+  async function testAiConnection() {
+    setTestingAi(true);
+    setAiMsg(null);
+    try {
+      const res = await fetch('/api/admin/ai-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: aiModel,
+          ...(aiKeyInput.trim() ? { apiKey: aiKeyInput.trim() } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setAiMsg({ ok: false, text: json.error || 'Falha ao testar DeepSeek.' });
+        return;
+      }
+      setAiMsg({
+        ok: true,
+        text: `Conexão OK com ${json.model}! Tempo de resposta: ${json.latencyMs} ms.`,
+      });
+    } finally {
+      setTestingAi(false);
+    }
+  }
 
   async function storeAction(id: string, action: string, days?: number) {
     await fetch(`/api/admin/stores/${id}`, {
@@ -173,6 +272,9 @@ export default function AdminClient() {
               <span className="px-3 py-1 rounded-full border bg-white border-[#DDD] text-[#444]">
                 E-mail: {data.infra.emailProvider}
               </span>
+              <span className={`px-3 py-1 rounded-full border ${data.infra.aiConfigured ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+                IA DeepSeek: {data.infra.aiConfigured ? `Ativa (${data.infra.aiModel})` : 'Não configurada'}
+              </span>
             </div>
 
             {/* KPIs */}
@@ -197,11 +299,12 @@ export default function AdminClient() {
             </div>
 
             {/* Abas */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {[
                 { id: 'stores', label: `Lojas (${data.stores.length})` },
                 { id: 'users', label: `Usuários (${data.users.length})` },
                 { id: 'payments', label: `Pagamentos (${data.payments.length})` },
+                { id: 'ai', label: 'IA / Parâmetros' },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -357,6 +460,116 @@ export default function AdminClient() {
                   </tbody>
                 </table>
               </div>
+            )}
+
+            {tab === 'ai' && (
+              <form onSubmit={saveAiSettings} className="hf-card p-6 space-y-5 max-w-2xl">
+                <div className="flex items-start gap-3">
+                  <span className="w-10 h-10 rounded-xl bg-[#EAB32B] text-[#1A1A1A] flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-black text-[#1A1A1A]">
+                      Assistente IA — DeepSeek
+                    </h2>
+                    <p className="text-xs text-[#666]">
+                      A chave API é salva criptografada (AES-256-GCM) no banco de dados e usada no chat de ajuda e criação automática de produtos dentro do painel dos lojistas.
+                    </p>
+                  </div>
+                </div>
+
+                {aiMsg && (
+                  <div
+                    className={`p-3 rounded-xl text-xs font-bold border ${
+                      aiMsg.ok
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-red-50 border-red-200 text-[#D93829]'
+                    }`}
+                  >
+                    {aiMsg.text}
+                  </div>
+                )}
+
+                <label className="inline-flex items-center gap-2.5 text-sm font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aiEnabled}
+                    onChange={(e) => setAiEnabled(e.target.checked)}
+                  />
+                  Ativar Assistente IA no painel dos lojistas
+                </label>
+
+                <div>
+                  <label className="hf-label">Modelo DeepSeek</label>
+                  <select
+                    className="hf-input"
+                    value={aiModel}
+                    onChange={(e) =>
+                      setAiModel(
+                        e.target.value === 'deepseek-reasoner'
+                          ? 'deepseek-reasoner'
+                          : 'deepseek-chat'
+                      )
+                    }
+                  >
+                    <option value="deepseek-chat">deepseek-chat (rápido e econômico)</option>
+                    <option value="deepseek-reasoner">deepseek-reasoner (raciocínio avançado)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="hf-label">Chave API DeepSeek</label>
+                  {aiHasKey && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+                      <span>
+                        Chave configurada ({aiKeySource === 'db' ? 'Banco' : 'Variável de ambiente'}):{' '}
+                        <code className="font-mono font-bold">{aiMaskedKey}</code>
+                      </span>
+                      {aiKeySource === 'db' && (
+                        <button
+                          type="button"
+                          onClick={clearAiKey}
+                          className="inline-flex items-center gap-1 text-[#D93829] font-bold hover:underline cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Remover
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <input
+                    type="password"
+                    className="hf-input font-mono text-sm"
+                    placeholder={
+                      aiHasKey
+                        ? 'Cole uma nova chave apenas se desejar substituir...'
+                        : 'sk-...'
+                    }
+                    value={aiKeyInput}
+                    onChange={(e) => setAiKeyInput(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  <button type="submit" disabled={savingAi} className="btn-hf-primary">
+                    {savingAi && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Salvar parâmetros
+                  </button>
+                  <button
+                    type="button"
+                    disabled={testingAi || (!aiHasKey && !aiKeyInput.trim())}
+                    onClick={testAiConnection}
+                    className="btn-hf-secondary"
+                  >
+                    {testingAi ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 text-[#D93829]" />
+                    )}
+                    Testar conexão DeepSeek
+                  </button>
+                </div>
+              </form>
             )}
           </>
         )}

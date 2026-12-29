@@ -25,6 +25,7 @@ import { HiperFomeLogo } from './HiperFomeLogo';
 import { OrderStatusBadge, SubscriptionStatusBadge } from './StatusBadge';
 import { NativeDialog } from './NativeDialog';
 import { ImageUploader } from './ImageUploader';
+import { AiAssistantWidget } from './AiAssistantWidget';
 import { formatCentsBRL, formatDateTimeBR, formatDateBR } from '@/lib/validators';
 import { parseHours, parsePaymentMethods, type DayHour } from '@/lib/store-hours';
 import type { OrderItemSnapshot } from '@/lib/whatsapp-messages';
@@ -1498,6 +1499,13 @@ export function MerchantPanelClient({
           <p className="font-bold">TOTAL: {formatCentsBRL(printOrder.totalCents)}</p>
         </div>
       )}
+
+      <AiAssistantWidget
+        onProductCreated={() => {
+          loadCatalog();
+          flashNotice('Produto criado pela IA e adicionado ao seu cardápio!');
+        }}
+      />
     </div>
   );
 }

@@ -319,3 +319,11 @@ export const auditLogs = pgTable(
   },
   (table) => [index('audit_logs_store_idx').on(table.storeId)]
 );
+
+export const platformSettings = pgTable('platform_settings', {
+  id: text('id').primaryKey(),
+  aiHelpEnabled: boolean('ai_help_enabled').default(true).notNull(),
+  deepseekApiKeyEnc: text('deepseek_api_key_enc'),
+  deepseekModel: text('deepseek_model').default('deepseek-chat').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});

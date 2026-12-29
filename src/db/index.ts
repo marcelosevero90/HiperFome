@@ -78,12 +78,26 @@ async function initDatabase(): Promise<AppDatabase> {
         SELECT
           to_regclass('public.stores') IS NOT NULL AS has_stores,
           to_regclass('public.orders') IS NOT NULL AS has_orders,
+          to_regclass('public.platform_settings') IS NOT NULL AS has_pset,
+          EXISTS (SELECT 1 FROM products WHERE id = 'prd_demo_pizza_1') AS has_demo_pizza,
           (SELECT count(*)::int FROM plans) AS plans_count
       `);
       const row = check.rows[0] as
-        | { has_stores?: boolean; has_orders?: boolean; plans_count?: number }
+        | {
+            has_stores?: boolean;
+            has_orders?: boolean;
+            has_pset?: boolean;
+            has_demo_pizza?: boolean;
+            plans_count?: number;
+          }
         | undefined;
-      isReady = Boolean(row?.has_stores && row?.has_orders && (row?.plans_count ?? 0) > 0);
+      isReady = Boolean(
+        row?.has_stores &&
+          row?.has_orders &&
+          row?.has_pset &&
+          row?.has_demo_pizza &&
+          (row?.plans_count ?? 0) > 0
+      );
     } catch {
       isReady = false;
     }

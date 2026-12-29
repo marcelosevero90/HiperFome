@@ -234,4 +234,12 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS audit_logs_store_idx ON audit_logs(store_id);
+
+CREATE TABLE IF NOT EXISTS platform_settings (
+  id text PRIMARY KEY,
+  ai_help_enabled boolean NOT NULL DEFAULT true,
+  deepseek_api_key_enc text,
+  deepseek_model text NOT NULL DEFAULT 'deepseek-chat',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 `;

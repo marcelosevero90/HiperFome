@@ -106,7 +106,10 @@ export async function runSeed(db: AppDatabase) {
     .where(eq(stores.slug, 'hiper-burguer'))
     .limit(1);
 
-  if (existingStore) return;
+  if (existingStore) {
+    await seedDemoPizza(db, existingStore.id);
+    return;
+  }
 
   const storeId = 'str_demo_hiper_burguer';
   await db
@@ -361,4 +364,119 @@ export async function runSeed(db: AppDatabase) {
       active: true,
     })
     .onConflictDoNothing({ target: coupons.id });
+
+  await seedDemoPizza(db, storeId);
+}
+
+async function seedDemoPizza(db: AppDatabase, storeId: string) {
+  await db
+    .insert(categories)
+    .values({
+      id: 'cat_demo_pizzas',
+      storeId,
+      name: 'Pizzas',
+      description: 'Massa artesanal assada na pedra • Monte sua pizza',
+      sortOrder: 0,
+      active: true,
+    })
+    .onConflictDoNothing({ target: categories.id });
+
+  await db
+    .insert(products)
+    .values({
+      id: 'prd_demo_pizza_1',
+      storeId,
+      categoryId: 'cat_demo_pizzas',
+      name: 'Pizza Grande Artesanal (8 fatias)',
+      description:
+        'Escolha a borda, até 2 sabores deliciosos e turbine com adicionais extras.',
+      priceCents: 5990,
+      promoPriceCents: 5490,
+      imageUrl: '/demo/pizza.svg',
+      featured: true,
+      badge: 'Destaque',
+      available: true,
+      sortOrder: 1,
+    })
+    .onConflictDoNothing({ target: products.id });
+
+  const groups = [
+    {
+      id: 'grp_demo_pizza_borda',
+      name: 'Escolha a Borda',
+      minSelect: 1,
+      maxSelect: 1,
+      required: true,
+      sortOrder: 1,
+      items: [
+        { id: 'opt_demo_pb_1', name: 'Sem borda recheada', priceCents: 0 },
+        { id: 'opt_demo_pb_2', name: 'Borda de Catupiry', priceCents: 800 },
+        { id: 'opt_demo_pb_3', name: 'Borda de Cheddar', priceCents: 800 },
+        { id: 'opt_demo_pb_4', name: 'Borda de Chocolate', priceCents: 1000 },
+      ],
+    },
+    {
+      id: 'grp_demo_pizza_sabores',
+      name: 'Sabores (até 2 sabores)',
+      minSelect: 1,
+      maxSelect: 2,
+      required: true,
+      sortOrder: 2,
+      items: [
+        { id: 'opt_demo_ps_1', name: 'Calabresa Acebolada', priceCents: 0 },
+        { id: 'opt_demo_ps_2', name: 'Mussarela Especial', priceCents: 0 },
+        { id: 'opt_demo_ps_3', name: 'Frango com Catupiry', priceCents: 0 },
+        { id: 'opt_demo_ps_4', name: 'Portuguesa', priceCents: 0 },
+        { id: 'opt_demo_ps_5', name: 'Quatro Queijos', priceCents: 400 },
+        { id: 'opt_demo_ps_6', name: 'Filé com Cheddar', priceCents: 700 },
+      ],
+    },
+    {
+      id: 'grp_demo_pizza_extras',
+      name: 'Adicionais Extras',
+      minSelect: 0,
+      maxSelect: 5,
+      required: false,
+      sortOrder: 3,
+      items: [
+        { id: 'opt_demo_pe_1', name: 'Bacon crocante', priceCents: 600 },
+        { id: 'opt_demo_pe_2', name: 'Azeitona preta', priceCents: 300 },
+        { id: 'opt_demo_pe_3', name: 'Milho verde', priceCents: 300 },
+        { id: 'opt_demo_pe_4', name: 'Cebola roxa', priceCents: 250 },
+        { id: 'opt_demo_pe_5', name: 'Orégano extra', priceCents: 0 },
+      ],
+    },
+  ];
+
+  for (const grp of groups) {
+    await db
+      .insert(optionGroups)
+      .values({
+        id: grp.id,
+        productId: 'prd_demo_pizza_1',
+        storeId,
+        name: grp.name,
+        minSelect: grp.minSelect,
+        maxSelect: grp.maxSelect,
+        required: grp.required,
+        sortOrder: grp.sortOrder,
+      })
+      .onConflictDoNothing({ target: optionGroups.id });
+
+    for (let i = 0; i < grp.items.length; i++) {
+      const it = grp.items[i];
+      await db
+        .insert(optionItems)
+        .values({
+          id: it.id,
+          groupId: grp.id,
+          storeId,
+          name: it.name,
+          priceCents: it.priceCents,
+          available: true,
+          sortOrder: i + 1,
+        })
+        .onConflictDoNothing({ target: optionItems.id });
+    }
+  }
 }
