@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#EAB32B"/>
+  <g transform="translate(48, 56) scale(2.68)">
+    <path d="M12 46h42M4 62h50M16 78h38M22 94h32" stroke="#D93829" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="96" cy="70" r="46" fill="#EAB32B" stroke="#1A1A1A" stroke-width="9"/>
+    <circle cx="96" cy="70" r="35" fill="none" stroke="#1A1A1A" stroke-width="3" opacity="0.25"/>
+    <g transform="translate(96, 70)">
+      <path d="M-16 -24 L14 22" stroke="#D93829" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-21 -29 L-14 -19 M-14 -32 L-8 -21 M-8 -29 L-3 -19" stroke="#D93829" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M16 -24 L-14 22" stroke="#1A1A1A" stroke-width="7" stroke-linecap="round"/>
+      <path d="M16 -24 C23 -15 21 -3 11 4 L6 -2 Z" fill="#1A1A1A"/>
+    </g>
+  </g>
+  <text x="256" y="422" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="56" font-weight="900" fill="#1A1A1A" letter-spacing="2">HIPER FOME</text>
+  <rect x="86" y="438" width="340" height="36" rx="8" fill="#D93829"/>
+  <text x="256" y="463" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">PRA HORA QUE A FOME TE ATACA</text>
+</svg>

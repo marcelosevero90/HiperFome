@@ -1,0 +1,366 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  Store,
+  Users,
+  DollarSign,
+  ShoppingBag,
+  RefreshCw,
+  ExternalLink,
+  Ban,
+  CheckCircle2,
+  CalendarPlus,
+  Database,
+} from 'lucide-react';
+import { HiperFomeLogo } from './HiperFomeLogo';
+import { SubscriptionStatusBadge } from './StatusBadge';
+import { formatCentsBRL, formatDateBR, formatDateTimeBR } from '@/lib/validators';
+
+interface OverviewData {
+  infra: {
+    dbMode: string;
+    blobConfigured: boolean;
+    mercadopagoConfigured: boolean;
+    emailProvider: string;
+  };
+  kpis: {
+    storesTotal: number;
+    storesActive: number;
+    usersTotal: number;
+    ordersTotal: number;
+    paidRevenueCents: number;
+  };
+  stores: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    whatsapp: string;
+    city: string | null;
+    state: string | null;
+    publishedInMarketplace: boolean;
+    blockedAt: string | null;
+    ownerName: string;
+    ownerEmail: string;
+    ordersCount: number;
+    ordersVolumeCents: number;
+    subscription: {
+      status: string;
+      planName: string;
+      provider: string;
+      currentPeriodEnd: string;
+      expired: boolean;
+    } | null;
+  }>;
+  users: Array<{
+    id: string;
+    name: string;
+    email: string;
+    isSuperAdmin: boolean;
+    blockedAt: string | null;
+    storesCount: number;
+    createdAt: string;
+  }>;
+  payments: Array<{
+    id: string;
+    storeName: string;
+    planName: string;
+    amountCents: number;
+    status: string;
+    provider: string;
+    paidAt: string | null;
+    createdAt: string;
+    notes: string | null;
+  }>;
+}
+
+export default function AdminClient() {
+  const [data, setData] = useState<OverviewData | null>(null);
+  const [tab, setTab] = useState<'stores' | 'users' | 'payments'>('stores');
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    const res = await fetch('/api/admin/overview', { cache: 'no-store' });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || 'Erro ao carregar admin.');
+      return;
+    }
+    setData(json);
+    setError('');
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function storeAction(id: string, action: string, days?: number) {
+    await fetch(`/api/admin/stores/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, days }),
+    });
+    load();
+  }
+
+  async function userAction(id: string, action: string) {
+    await fetch(`/api/admin/users/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    load();
+  }
+
+  return (
+    <div className="min-h-dvh bg-[#F4F4F4] pb-12">
+      <header className="bg-[#1A1A1A] text-white border-b border-[#333] sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link href="/painel" className="text-sm font-bold inline-flex items-center gap-1.5 text-[#EAB32B]">
+              <ArrowLeft className="w-4 h-4" />
+              Painel
+            </Link>
+            <span className="font-black text-base">Admin — Hiper Fome</span>
+          </div>
+          <button
+            type="button"
+            onClick={load}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Atualizar
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+        {error && (
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-sm font-bold text-[#D93829]">
+            {error}
+          </div>
+        )}
+
+        {!data ? (
+          <div className="py-20 text-center space-y-3">
+            <HiperFomeLogo variant="full" />
+            <p className="text-sm text-[#666]">Carregando painel administrador...</p>
+          </div>
+        ) : (
+          <>
+            {data.infra.dbMode !== 'postgres' && (
+              <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-2.5">
+                <Database className="w-5 h-5 shrink-0" />
+                <div>
+                  <strong>Aviso de banco de dados ({data.infra.dbMode}):</strong> configure a variável <code>DATABASE_URL</code> com um banco <strong>Neon PostgreSQL separado</strong> para persistência definitiva em produção.
+                </div>
+              </div>
+            )}
+
+            {/* Status dos serviços */}
+            <div className="flex flex-wrap gap-2 text-xs font-bold">
+              <span className={`px-3 py-1 rounded-full border ${data.infra.dbMode === 'postgres' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+                Banco: {data.infra.dbMode}
+              </span>
+              <span className={`px-3 py-1 rounded-full border ${data.infra.blobConfigured ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+                Vercel Blob: {data.infra.blobConfigured ? 'Ativo' : 'Local / Pendente'}
+              </span>
+              <span className={`px-3 py-1 rounded-full border ${data.infra.mercadopagoConfigured ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+                Mercado Pago: {data.infra.mercadopagoConfigured ? 'Configurado' : 'Sandbox'}
+              </span>
+              <span className="px-3 py-1 rounded-full border bg-white border-[#DDD] text-[#444]">
+                E-mail: {data.infra.emailProvider}
+              </span>
+            </div>
+
+            {/* KPIs */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {[
+                { label: 'Lojas (ativas/total)', val: `${data.kpis.storesActive}/${data.kpis.storesTotal}`, icon: Store },
+                { label: 'Usuários', val: data.kpis.usersTotal, icon: Users },
+                { label: 'Pedidos totais', val: data.kpis.ordersTotal, icon: ShoppingBag },
+                { label: 'Receita paga', val: formatCentsBRL(data.kpis.paidRevenueCents), icon: DollarSign },
+              ].map((k) => {
+                const Icon = k.icon;
+                return (
+                  <div key={k.label} className="hf-card p-4">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#666]">
+                      <span>{k.label}</span>
+                      <Icon className="w-4 h-4 text-[#D93829]" />
+                    </div>
+                    <p className="text-2xl font-black mt-1 tabular">{k.val}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Abas */}
+            <div className="flex gap-2">
+              {[
+                { id: 'stores', label: `Lojas (${data.stores.length})` },
+                { id: 'users', label: `Usuários (${data.users.length})` },
+                { id: 'payments', label: `Pagamentos (${data.payments.length})` },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id as typeof tab)}
+                  className={`px-4 py-2 rounded-xl text-sm font-bold cursor-pointer border ${
+                    tab === t.id
+                      ? 'bg-[#D93829] text-white border-[#D93829]'
+                      : 'bg-white text-[#333] border-[#DDD]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'stores' && (
+              <div className="space-y-3">
+                {data.stores.map((s) => (
+                  <div key={s.id} className="hf-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-black text-base">{s.name}</h3>
+                        <SubscriptionStatusBadge
+                          status={s.subscription?.status}
+                          expired={s.subscription?.expired}
+                        />
+                        {s.blockedAt && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white">
+                            Bloqueada
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#666]">
+                        {s.ownerName} ({s.ownerEmail}) • {s.ordersCount} pedidos ({formatCentsBRL(s.ordersVolumeCents)})
+                      </p>
+                      <p className="text-xs text-[#777]">
+                        Link: <code>/loja/{s.slug}</code> • Vencimento:{' '}
+                        {s.subscription ? formatDateBR(s.subscription.currentPeriodEnd) : '—'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <a
+                        href={`/loja/${s.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-hf-secondary min-h-[34px] px-2.5 text-xs"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> Abrir
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => storeAction(s.id, 'extend_days', 30)}
+                        className="btn-hf-yellow min-h-[34px] px-2.5 text-xs"
+                      >
+                        <CalendarPlus className="w-3.5 h-3.5" /> +30 dias
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => storeAction(s.id, 'toggle_marketplace')}
+                        className="btn-hf-secondary min-h-[34px] px-2.5 text-xs"
+                      >
+                        {s.publishedInMarketplace ? 'Ocultar vitrine' : 'Exibir vitrine'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          storeAction(s.id, s.blockedAt ? 'unblock' : 'block')
+                        }
+                        className="px-2.5 min-h-[34px] rounded-lg border border-red-200 text-[#D93829] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {s.blockedAt ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Desbloquear
+                          </>
+                        ) : (
+                          <>
+                            <Ban className="w-3.5 h-3.5" /> Bloquear
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {tab === 'users' && (
+              <div className="hf-card overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-[#FAFAFA] border-b border-[#E6E6E6] text-xs uppercase text-[#666]">
+                    <tr>
+                      <th className="p-3">Nome</th>
+                      <th className="p-3">E-mail</th>
+                      <th className="p-3">Lojas</th>
+                      <th className="p-3">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEFEF]">
+                    {data.users.map((u) => (
+                      <tr key={u.id}>
+                        <td className="p-3 font-bold">
+                          {u.name} {u.isSuperAdmin && <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#EAB32B] ml-1">ADMIN</span>}
+                        </td>
+                        <td className="p-3 text-xs">{u.email}</td>
+                        <td className="p-3">{u.storesCount}</td>
+                        <td className="p-3">
+                          <button
+                            type="button"
+                            onClick={() => userAction(u.id, u.blockedAt ? 'unblock' : 'block')}
+                            className="text-xs font-bold text-[#D93829] underline cursor-pointer"
+                          >
+                            {u.blockedAt ? 'Desbloquear' : 'Bloquear'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {tab === 'payments' && (
+              <div className="hf-card overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-[#FAFAFA] border-b border-[#E6E6E6] text-xs uppercase text-[#666]">
+                    <tr>
+                      <th className="p-3">Loja</th>
+                      <th className="p-3">Valor</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Provedor</th>
+                      <th className="p-3">Data</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEFEF]">
+                    {data.payments.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-6 text-center text-xs text-[#777]">
+                          Nenhum pagamento registrado ainda.
+                        </td>
+                      </tr>
+                    ) : (
+                      data.payments.map((p) => (
+                        <tr key={p.id}>
+                          <td className="p-3 font-bold">{p.storeName}</td>
+                          <td className="p-3 tabular">{formatCentsBRL(p.amountCents)}</td>
+                          <td className="p-3">{p.status}</td>
+                          <td className="p-3 text-xs">{p.provider}</td>
+                          <td className="p-3 text-xs">{formatDateTimeBR(p.createdAt)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,36 @@
+{
+  "name": "hiperfome",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hiper Fome — Plataforma Web/PWA de delivery com marketplace, link exclusivo por loja, WhatsApp manual, cobrança Mercado Pago e painéis lojista/admin.",
+  "scripts": {
+    "dev": "next dev --port 3020",
+    "build": "next build",
+    "start": "next start --port 3020",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@vercel/blob": "^0.27.3",
+    "drizzle-orm": "^0.39.3",
+    "jose": "^5.9.6",
+    "lucide-react": "^0.475.0",
+    "next": "^15.2.4",
+    "nodemailer": "^6.10.0",
+    "pg": "^8.13.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.9",
+    "@types/node": "^22.13.8",
+    "@types/nodemailer": "^6.4.17",
+    "@types/pg": "^8.11.11",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="24" fill="#FEE2E2"/>
+  <rect x="76" y="44" width="88" height="152" rx="14" fill="#D93829" stroke="#1A1A1A" stroke-width="5"/>
+  <rect x="76" y="44" width="88" height="16" rx="8" fill="#D1D5DB" stroke="#1A1A1A" stroke-width="4"/>
+  <rect x="76" y="180" width="88" height="16" rx="8" fill="#D1D5DB" stroke="#1A1A1A" stroke-width="4"/>
+  <path d="M76 124 Q120 96 164 124 L164 148 Q120 120 76 148 Z" fill="#FFFFFF"/>
+  <text x="120" y="138" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="20" fill="#D93829">REFRI</text>
+</svg>
