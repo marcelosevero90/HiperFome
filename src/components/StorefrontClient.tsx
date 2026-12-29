@@ -199,6 +199,7 @@ export function StorefrontClient({
 
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
+  const [serverInactiveIds, setServerInactiveIds] = useState<string[]>([]);
   const [createdOrder, setCreatedOrder] = useState<{
     orderNumber: number;
     publicToken: string;
@@ -243,6 +244,21 @@ export function StorefrontClient({
       }))
       .filter((c) => c.products.length > 0);
   }, [categories, search]);
+
+  const activeProductIds = useMemo(
+    () => new Set(categories.flatMap((c) => c.products.map((p) => p.id))),
+    [categories]
+  );
+  const isCartItemInactive = (item: CartItem) =>
+    !activeProductIds.has(item.product.id) ||
+    serverInactiveIds.includes(item.product.id);
+  const inactiveCartItems = cart.filter(isCartItemInactive);
+
+  function removeInactiveCartItems() {
+    setCart((prev) => prev.filter((it) => !isCartItemInactive(it)));
+    setServerInactiveIds([]);
+    setCheckoutError('');
+  }
 
   const totalItems = cart.reduce((acc, it) => acc + it.qty, 0);
   const subtotalCents = cart.reduce(
@@ -379,6 +395,13 @@ export function StorefrontClient({
       setCheckoutError('Seu carrinho está vazio.');
       return;
     }
+    if (inactiveCartItems.length > 0) {
+      const names = inactiveCartItems.map((i) => `"${i.product.name}"`).join(', ');
+      setCheckoutError(
+        `Pedido abortado: o(s) item(ns) ${names} estão inativos no momento. Remova-os do carrinho para continuar.`
+      );
+      return;
+    }
     if (store.minOrderCents > 0 && subtotalCents < store.minOrderCents) {
       setCheckoutError(
         `Pedido mínimo desta loja: ${formatCentsBRL(store.minOrderCents)}.`
@@ -439,6 +462,14 @@ export function StorefrontClient({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (
+          Array.isArray(data.inactiveProductIds) &&
+          data.inactiveProductIds.length > 0
+        ) {
+          setServerInactiveIds((prev) => [
+            ...new Set([...prev, ...data.inactiveProductIds]),
+          ]);
+        }
         setCheckoutError(data.error || 'Erro ao finalizar pedido.');
         return;
       }
@@ -835,16 +866,47 @@ export function StorefrontClient({
                   <h2 className="text-lg font-black text-[#1A1A1A]">
                     Produtos escolhidos
                   </h2>
+                  {inactiveCartItems.length > 0 && (
+                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-[#D93829] space-y-2">
+                      <p className="font-extrabold">
+                        Um ou mais itens do seu carrinho ficaram inativos e não podem ser comprados:
+                      </p>
+                      <p className="text-[#555]">
+                        {inactiveCartItems.map((i) => i.product.name).join(', ')}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={removeInactiveCartItems}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D93829] text-white font-bold cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Remover itens inativos
+                      </button>
+                    </div>
+                  )}
                   <ul className="divide-y divide-[#EFEFEF]">
                     {cart.map((it) => {
                       const lineTotal =
                         (it.unitPriceCents + it.optionsTotalCents) * it.qty;
+                      const inactive = isCartItemInactive(it);
                       return (
-                        <li key={it.key} className="py-3 flex gap-3 items-start">
+                        <li
+                          key={it.key}
+                          className={`py-3 flex gap-3 items-start ${
+                            inactive ? 'bg-red-50/60 -mx-2 px-2 rounded-lg' : ''
+                          }`}
+                        >
                           <div className="flex-1 min-w-0">
-                            <p className="font-extrabold text-sm text-[#1A1A1A]">
-                              {it.product.name}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-extrabold text-sm text-[#1A1A1A]">
+                                {it.product.name}
+                              </p>
+                              {inactive && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D93829] text-white">
+                                  Inativo / Indisponível
+                                </span>
+                              )}
+                            </div>
                             {it.options.map((opt, oi) => (
                               <p key={oi} className="text-xs text-[#666]">
                                 + {opt.qty > 1 ? `${opt.qty}x ` : ''}
@@ -922,6 +984,7 @@ export function StorefrontClient({
                   </button>
                   <button
                     type="button"
+                    disabled={inactiveCartItems.length > 0}
                     onClick={() => setCheckoutStep('checkout')}
                     className="btn-hf-primary flex-1"
                   >
@@ -932,8 +995,18 @@ export function StorefrontClient({
             ) : (
               <form onSubmit={submitOrder} className="space-y-4">
                 {checkoutError && (
-                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-[#D93829] font-semibold">
-                    {checkoutError}
+                  <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-[#D93829] font-semibold space-y-2">
+                    <p>{checkoutError}</p>
+                    {inactiveCartItems.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={removeInactiveCartItems}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D93829] text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Remover itens inativos do carrinho
+                      </button>
+                    )}
                   </div>
                 )}
 

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { getDb } from '@/db';
 import {
   stores,
+  categories,
   products,
   optionGroups,
   optionItems,
@@ -93,27 +94,48 @@ export async function POST(req: Request) {
       }
     }
 
-    const [storeProducts, storeGroups, storeOptionItems] = await Promise.all([
+    const [storeCategories, storeProducts, storeGroups, storeOptionItems] = await Promise.all([
+      db.select().from(categories).where(eq(categories.storeId, store.id)),
       db.select().from(products).where(eq(products.storeId, store.id)),
       db.select().from(optionGroups).where(eq(optionGroups.storeId, store.id)),
       db.select().from(optionItems).where(eq(optionItems.storeId, store.id)),
     ]);
 
+    const catMap = new Map(storeCategories.map((c) => [c.id, c]));
     const prodMap = new Map(storeProducts.map((p) => [p.id, p]));
     const groupMap = new Map(storeGroups.map((g) => [g.id, g]));
     const optMap = new Map(storeOptionItems.map((o) => [o.id, o]));
+
+    // Aborta imediatamente se algum item do carrinho estiver inativo ou com categoria inativa
+    const inactiveProductIds: string[] = [];
+    const inactiveNames: string[] = [];
+    for (const reqItem of d.items) {
+      const prod = prodMap.get(reqItem.productId);
+      const cat = prod ? catMap.get(prod.categoryId) : undefined;
+      if (!prod || !prod.available || !cat || !cat.active) {
+        if (!inactiveProductIds.includes(reqItem.productId)) {
+          inactiveProductIds.push(reqItem.productId);
+          inactiveNames.push(prod?.name ?? 'Item removido');
+        }
+      }
+    }
+    if (inactiveProductIds.length > 0) {
+      const listTxt = inactiveNames.map((n) => `"${n}"`).join(', ');
+      return NextResponse.json(
+        {
+          error: `Pedido abortado: o(s) item(ns) ${listTxt} estão inativos no momento. Remova-os do carrinho para continuar.`,
+          code: 'INACTIVE_ITEMS',
+          inactiveProductIds,
+        },
+        { status: 400 }
+      );
+    }
 
     const itemSnapshots: OrderItemSnapshot[] = [];
     let subtotalCents = 0;
 
     for (const reqItem of d.items) {
-      const prod = prodMap.get(reqItem.productId);
-      if (!prod || !prod.available) {
-        return NextResponse.json(
-          { error: 'Um dos produtos não está mais disponível.' },
-          { status: 400 }
-        );
-      }
+      const prod = prodMap.get(reqItem.productId)!;
       const unitPriceCents =
         prod.promoPriceCents !== null && prod.promoPriceCents > 0
           ? prod.promoPriceCents
@@ -123,7 +145,16 @@ export async function POST(req: Request) {
       const optSnapshots: OrderItemOption[] = [];
       for (const reqOpt of reqItem.options) {
         const opt = optMap.get(reqOpt.optionItemId);
-        if (!opt || !opt.available) continue;
+        if (!opt || !opt.available) {
+          return NextResponse.json(
+            {
+              error: `Pedido abortado: o adicional "${opt?.name ?? 'selecionado'}" em "${prod.name}" está indisponível no momento.`,
+              code: 'INACTIVE_OPTION',
+              inactiveProductIds: [prod.id],
+            },
+            { status: 400 }
+          );
+        }
         const grp = groupMap.get(opt.groupId);
         optionsTotal += opt.priceCents * reqOpt.qty;
         optSnapshots.push({

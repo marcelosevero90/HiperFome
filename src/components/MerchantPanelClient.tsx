@@ -385,6 +385,27 @@ export function MerchantPanelClient({
     loadCatalog();
   }
 
+  async function toggleProductStatus(p: ProductRow) {
+    setError('');
+    const nextAvailable = !p.available;
+    const res = await fetch(`/api/merchant/products/${p.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ available: nextAvailable }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(d.error || 'Erro ao alterar status do produto.');
+      return;
+    }
+    flashNotice(
+      nextAvailable
+        ? `"${p.name}" ativado e visível no cardápio!`
+        : `"${p.name}" inativado e removido do catálogo público.`
+    );
+    loadCatalog();
+  }
+
   async function deleteProduct(id: string) {
     if (!window.confirm('Excluir este produto?')) return;
     await fetch(`/api/merchant/products/${id}`, { method: 'DELETE' });
@@ -844,20 +865,37 @@ export function MerchantPanelClient({
                 {products.map((p) => (
                   <div
                     key={p.id}
-                    className="p-3 rounded-xl border border-[#E6E6E6] flex gap-3 items-center bg-white"
+                    className={`p-3 rounded-xl border flex gap-3 items-center transition ${
+                      p.available
+                        ? 'border-[#E6E6E6] bg-white'
+                        : 'border-red-200 bg-[#FAFAFA] opacity-80'
+                    }`}
                   >
                     {p.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={p.imageUrl}
                         alt={p.name}
-                        className="w-16 h-16 rounded-lg object-cover shrink-0 bg-[#FAFAFA]"
+                        className={`w-16 h-16 rounded-lg object-cover shrink-0 bg-[#FAFAFA] ${
+                          p.available ? '' : 'grayscale'
+                        }`}
                       />
                     ) : (
                       <div className="w-16 h-16 rounded-lg bg-[#FFF6DC] shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="font-extrabold text-sm truncate">{p.name}</p>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <p className="font-extrabold text-sm truncate">{p.name}</p>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                            p.available
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-red-50 text-[#D93829] border-red-200'
+                          }`}
+                        >
+                          {p.available ? 'Ativo' : 'Inativo'}
+                        </span>
+                      </div>
                       <p className="text-xs font-bold text-[#D93829] tabular">
                         {formatCentsBRL(p.promoPriceCents || p.priceCents)}
                         {p.promoPriceCents ? (
@@ -871,21 +909,36 @@ export function MerchantPanelClient({
                         {p.optionGroups.length} grupo(s) adicional
                       </p>
                     </div>
-                    <div className="flex gap-1.5 shrink-0">
+                    <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() => openEditProduct(p)}
-                        className="p-2 rounded-lg border border-[#DDD] hover:bg-[#F5F5F5] cursor-pointer"
+                        onClick={() => toggleProductStatus(p)}
+                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer ${
+                          p.available
+                            ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                            : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                        }`}
                       >
-                        <Edit3 className="w-4 h-4" />
+                        {p.available ? 'Inativar' : 'Ativar'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteProduct(p.id)}
-                        className="p-2 rounded-lg border border-red-200 text-[#D93829] hover:bg-red-50 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditProduct(p)}
+                          title="Editar"
+                          className="p-2 rounded-lg border border-[#DDD] hover:bg-[#F5F5F5] cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteProduct(p.id)}
+                          title="Excluir"
+                          className="p-2 rounded-lg border border-red-200 text-[#D93829] hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1350,6 +1403,20 @@ export function MerchantPanelClient({
                 onChange={(e) => setProdForm({ ...prodForm, badge: e.target.value })}
               />
             </div>
+          </div>
+
+          <div>
+            <label className="hf-label">Status no catálogo</label>
+            <select
+              className="hf-input"
+              value={prodForm.available ? 'active' : 'inactive'}
+              onChange={(e) =>
+                setProdForm({ ...prodForm, available: e.target.value === 'active' })
+              }
+            >
+              <option value="active">Ativo — visível no cardápio e liberado para pedidos</option>
+              <option value="inactive">Inativo — oculto do catálogo e bloqueado no carrinho</option>
+            </select>
           </div>
 
           <ImageUploader
