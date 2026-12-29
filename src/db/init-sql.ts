@@ -261,4 +261,18 @@ CREATE TABLE IF NOT EXISTS whatsapp_dispatch_logs (
   sent_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS whatsapp_dispatch_logs_store_idx ON whatsapp_dispatch_logs(store_id);
+
+CREATE TABLE IF NOT EXISTS customers (
+  phone text PRIMARY KEY,
+  name text NOT NULL,
+  document text,
+  email text,
+  address_street text,
+  address_number text,
+  address_complement text,
+  address_neighborhood text,
+  address_reference text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 `;

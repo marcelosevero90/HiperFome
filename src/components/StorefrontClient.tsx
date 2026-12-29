@@ -179,6 +179,10 @@ export function StorefrontClient({
   const [customerWhatsapp, setCustomerWhatsapp] = useState('');
   const [customerDocument, setCustomerDocument] = useState('');
   const [generalNotes, setGeneralNotes] = useState('');
+  const [phoneLookupState, setPhoneLookupState] = useState<
+    'idle' | 'loading' | 'found' | 'not_found'
+  >('idle');
+  const [lastLookedUpPhone, setLastLookedUpPhone] = useState('');
 
   const [paymentMethod, setPaymentMethod] = useState<'pix' | 'card' | 'cash'>(
     store.paymentMethods.pix ? 'pix' : store.paymentMethods.cardCredit ? 'card' : 'cash'
@@ -220,10 +224,66 @@ export function StorefrontClient({
       if (rawCart) setCart(JSON.parse(rawCart));
       const rawOrders = localStorage.getItem(`hiperfome_orders_${store.slug}`);
       if (rawOrders) setStoreOrders(JSON.parse(rawOrders));
+      const lastPhone = localStorage.getItem('hiperfome_last_phone');
+      if (lastPhone && !customerWhatsapp) {
+        setCustomerWhatsapp(lastPhone);
+        void lookupCustomerByPhone(lastPhone);
+      }
     } catch {
       // ignore
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.slug]);
+
+  async function lookupCustomerByPhone(rawPhone: string, force = false) {
+    const digits = rawPhone.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setPhoneLookupState('idle');
+      return;
+    }
+    if (!force && digits === lastLookedUpPhone) return;
+
+    setLastLookedUpPhone(digits);
+    setPhoneLookupState('loading');
+    try {
+      const res = await fetch(
+        `/api/public/customers/lookup?phone=${encodeURIComponent(digits)}`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) {
+        setPhoneLookupState('idle');
+        return;
+      }
+      const data = await res.json();
+      if (data.found && data.customer) {
+        const c = data.customer;
+        if (c.name) setCustomerName(c.name);
+        if (c.document) setCustomerDocument(c.document);
+        if (c.addressStreet) setStreet(c.addressStreet);
+        if (c.addressNumber) setNumber(c.addressNumber);
+        if (c.addressComplement !== undefined) setComplement(c.addressComplement || '');
+        if (c.addressReference !== undefined) setReference(c.addressReference || '');
+        if (c.addressNeighborhood) {
+          setNeighborhood(c.addressNeighborhood);
+          const norm = (s: string) =>
+            s
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .trim()
+              .toLowerCase();
+          const matchedZone = deliveryZones.find(
+            (z) => norm(z.neighborhood) === norm(c.addressNeighborhood)
+          );
+          if (matchedZone) setSelectedZoneId(matchedZone.id);
+        }
+        setPhoneLookupState('found');
+      } else {
+        setPhoneLookupState('not_found');
+      }
+    } catch {
+      setPhoneLookupState('idle');
+    }
+  }
 
   useEffect(() => {
     try {
@@ -487,6 +547,7 @@ export function StorefrontClient({
       const nextLocal = [rec, ...storeOrders].slice(0, 20);
       setStoreOrders(nextLocal);
       try {
+        localStorage.setItem('hiperfome_last_phone', customerWhatsapp.trim());
         localStorage.setItem(`hiperfome_orders_${store.slug}`, JSON.stringify(nextLocal));
         const globalRaw = localStorage.getItem('hiperfome_recent_orders');
         const globalList = globalRaw ? JSON.parse(globalRaw) : [];
@@ -1011,9 +1072,80 @@ export function StorefrontClient({
                   </div>
                 )}
 
+                {/* Bloco 1: Celular primeiro (busca cadastro e preenche automático) */}
+                <div className="hf-card p-5 space-y-3 border-2 border-[#EAB32B]">
+                  <h2 className="text-base font-black">1. Informe seu celular (WhatsApp)</h2>
+                  <p className="text-xs text-[#666]">
+                    Se você já pediu antes, preenchemos seu nome e endereço automaticamente!
+                  </p>
+                  <div className="flex gap-2">
+                    <input
+                      type="tel"
+                      className="hf-input"
+                      placeholder="(49) 99999-9999"
+                      value={customerWhatsapp}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCustomerWhatsapp(val);
+                        const d = val.replace(/\D/g, '');
+                        if (d.length < 10) {
+                          setPhoneLookupState('idle');
+                          setLastLookedUpPhone('');
+                        } else if (d.length === 11) {
+                          void lookupCustomerByPhone(val);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (customerWhatsapp.replace(/\D/g, '').length >= 10) {
+                          void lookupCustomerByPhone(customerWhatsapp);
+                        }
+                      }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void lookupCustomerByPhone(customerWhatsapp, true)}
+                      disabled={phoneLookupState === 'loading'}
+                      className="btn-hf-yellow shrink-0 px-4 text-xs"
+                    >
+                      {phoneLookupState === 'loading' ? 'Buscando...' : 'Buscar'}
+                    </button>
+                  </div>
+                  {phoneLookupState === 'found' && (
+                    <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                      Cadastro encontrado! Confira seus dados abaixo e confirme o pedido.
+                    </div>
+                  )}
+                  {phoneLookupState === 'not_found' && (
+                    <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
+                      Primeiro pedido com este número! Preencha uma vez que salvaremos para os próximos pedidos.
+                    </div>
+                  )}
+                </div>
+
                 <div className="hf-card p-5 space-y-4">
-                  <h2 className="text-base font-black">1. Entrega ou retirada</h2>
-                  <div className="grid grid-cols-2 gap-2">
+                  <h2 className="text-base font-black">2. Seus dados e entrega</h2>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="hf-label">Seu nome *</label>
+                      <input
+                        className="hf-input"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="hf-label">CPF/CNPJ na nota (opcional)</label>
+                      <input
+                        className="hf-input"
+                        value={customerDocument}
+                        onChange={(e) => setCustomerDocument(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
                     {store.acceptsDelivery && (
                       <button
                         type="button"
@@ -1136,40 +1268,7 @@ export function StorefrontClient({
                       />
                     </div>
                   )}
-                </div>
 
-                <div className="hf-card p-5 space-y-3">
-                  <h2 className="text-base font-black">2. Seus dados</h2>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="hf-label">Seu nome *</label>
-                      <input
-                        className="hf-input"
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="hf-label">WhatsApp com DDD *</label>
-                      <input
-                        type="tel"
-                        className="hf-input"
-                        placeholder="(49) 99999-9999"
-                        value={customerWhatsapp}
-                        onChange={(e) => setCustomerWhatsapp(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="hf-label">CPF/CNPJ na nota (opcional)</label>
-                    <input
-                      className="hf-input"
-                      value={customerDocument}
-                      onChange={(e) => setCustomerDocument(e.target.value)}
-                    />
-                  </div>
                   <div>
                     <label className="hf-label">Observações do pedido</label>
                     <textarea

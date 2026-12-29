@@ -1,0 +1,109 @@
+Quero criar o robô local de notificações de WhatsApp do sistema Hiper Fome neste computador Windows 10 (sem custo de API paga, sem Docker e sem abrir porta no roteador).
+
+A PARTE 1 (API de fila no servidor web) JÁ ESTÁ PRONTA E PUBLICADA em produção. Crie apenas a PARTE 2 (o robô local em Node.js).
+
+=== DADOS DO PROJETO ===
+- Nome do projeto: Hiper Fome
+- URL de produção da API: https://hiperfome.fmssistemas.com.br/api/admin/whatsapp-queue
+- Pasta local no Windows 10: C:\HiperFome-WhatsApp
+- Porta local do robô: 4546 (diferente da 4545 do Selo NFS, para nunca conflitar se rodar na mesma máquina)
+- Tipo de mensagem da fila: new_order_store (aviso imediato para o WhatsApp da loja assim que um pedido novo entrar)
+- Regra de horário/fuso: America/Sao_Paulo, funcionando 24h (SEND_START_HOUR=00:00) com verificação rápida a cada 15 segundos (CHECK_INTERVAL_SECONDS=15), pois trata-se de delivery em tempo real!
+
+================================================================
+CONTRATO EXATO DA API (JÁ PRONTA EM PRODUÇÃO)
+================================================================
+Enviar SEMPRE o header:
+  Authorization: Bearer <API_TOKEN>
+
+1. GET https://hiperfome.fmssistemas.com.br/api/admin/whatsapp-queue
+   Resposta JSON (HTTP 200):
+   {
+     "ok": true,
+     "todayKey": "YYYY-MM-DD",
+     "generatedAt": "ISO-8601",
+     "count": 1,
+     "items": [
+       {
+         "jobKey": "new_order_store:ord_...",
+         "kind": "new_order_store",
+         "companyId": "str_...",
+         "companyName": "Nome da Loja",
+         "referenceId": "ord_...",
+         "recipientName": "Nome da Loja (Loja)",
+         "phone": "5549999999999",
+         "message": "Texto completo pronto para enviar no WhatsApp",
+         "scheduledFor": "ISO-8601"
+       }
+     ]
+   }
+
+2. POST https://hiperfome.fmssistemas.com.br/api/admin/whatsapp-queue
+   (a) Marcar mensagem como enviada (evita duplicidade):
+   {
+     "action": "ack",
+     "jobKey": item.jobKey,
+     "kind": item.kind,
+     "companyId": item.companyId,
+     "referenceId": item.referenceId,
+     "recipientPhone": item.phone
+   }
+
+   (b) Heartbeat de conexão (atualiza o status "Robô WhatsApp: CONECTADO" no /admin do Hiper Fome — enviar ao conectar, ao desconectar e a cada 5 minutos):
+   {
+     "action": "heartbeat",
+     "connected": true,
+     "phoneNumber": "5549999999999"
+   }
+
+================================================================
+O QUE CRIAR EM C:\HiperFome-WhatsApp
+================================================================
+
+1. Servidor local Node.js (Express ou http nativo) rodando na porta 4546, abrindo automaticamente http://localhost:4546 no navegador.
+
+2. Integração WhatsApp usando @whiskeysockets/baileys + qrcode:
+   - Sessão salva localmente em ./auth_info (não pede QR Code toda vez que reiniciar).
+   - Reconexão automática em caso de queda de internet.
+   - Botão "Desconectar" que encerra a sessão, limpa corretamente a pasta ./auth_info e gera um novo QR Code na tela.
+   - QR Code exibido como imagem base64 direto na interface web, atualizando automaticamente até conectar.
+
+3. Arquivo .env local com:
+   API_URL=https://hiperfome.fmssistemas.com.br/api/admin/whatsapp-queue
+   API_TOKEN=<COPIAR_DO_PAINEL_ADMIN>
+   PORT=4546
+   AUTO_MODE=true
+   SEND_START_HOUR=00:00
+   CHECK_INTERVAL_SECONDS=15
+   DELAY_BETWEEN_MESSAGES_MS=4000
+   (Mantenha também um config.json local para salvar ajustes feitos pela interface web, como Modo Automático, Horário Inicial e Intervalo em segundos.)
+
+4. Regras de envio (anti-bloqueio e resiliência):
+   - Sempre usar API_URL e API_TOKEN do .env em TODAS as chamadas GET e POST (com header Authorization: Bearer <API_TOKEN>).
+   - Formatar destino como `${phoneDigits}@s.whatsapp.net`.
+   - Antes de enviar, validar o número com `sock.onWhatsApp(jid)`. Se for celular brasileiro com 13 dígitos começando com 55 e não existir, tentar automaticamente sem o 9º dígito após o DDD (e se tiver 12 dígitos, tentar com o 9º dígito). Se inválido, gravar erro no log local e seguir a fila sem travar.
+   - Respeitar intervalo aleatório entre 3 e 6 segundos (centrado em DELAY_BETWEEN_MESSAGES_MS) entre um envio e outro.
+   - Só disparar automaticamente quando:
+     1) AUTO_MODE estiver ligado;
+     2) WhatsApp estiver conectado;
+     3) Horário local (America/Sao_Paulo) for >= SEND_START_HOUR.
+   - Imediatamente após cada envio bem-sucedido, chamar POST action="ack" na API.
+   - Enviar POST action="heartbeat" ao conectar, ao desconectar e a cada 5 minutos.
+   - Log detalhado de respostas HTTP e erros de rede/TLS no Windows 10 (exibindo status HTTP e mensagem exata), salvo em arquivo diário logs/YYYY-MM-DD.log e exibido na tela.
+
+5. Interface web simples, limpa e em português (http://localhost:4546):
+   - Título "Hiper Fome — Robô WhatsApp" (com visual amarelo #EAB32B e vermelho #D93829).
+   - Status da conexão (Conectado / Aguardando QR Code / Desconectado) + número conectado + botão Desconectar.
+   - Exibição do QR Code em tempo real quando desconectado.
+   - Toggle "Modo Automático", campo "Horário inicial de envio (00:00 para 24h)" e "Intervalo de verificação (segundos)".
+   - Lista da fila pendente em tempo real (Loja, Tipo, Destinatário, Telefone, prévia da mensagem e botão "Enviar" individual).
+   - Botões: "Verificar fila agora", "Enviar todos pendentes" e "Enviar mensagem de teste" (campo de telefone + botão).
+   - Visualizador de logs do dia em tempo real.
+
+6. Script iniciar.bat para Windows 10:
+   - Verifica se o Node.js está instalado;
+   - Roda npm install automaticamente na primeira execução se node_modules não existir;
+   - Sobe o servidor, abre http://localhost:4546 no navegador e mantém a janela aberta mostrando logs resumidos e avisando para não suspender o computador.
+
+7. Entrega e validação:
+   - Instale as dependências (npm install), suba o servidor na porta 4546, faça um teste de consulta na fila (GET https://hiperfome.fmssistemas.com.br/api/admin/whatsapp-queue) confirmando retorno HTTP 200 e me explique como dar o primeiro boot e ler o QR Code.

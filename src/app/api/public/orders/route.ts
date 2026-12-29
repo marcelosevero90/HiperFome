@@ -11,6 +11,7 @@ import {
   deliveryZones,
   coupons,
   orders,
+  customers,
 } from '@/db/schema';
 import { newId, randomToken } from '@/lib/crypto';
 import {
@@ -284,6 +285,45 @@ export async function POST(req: Request) {
       deliveryFeeCents,
       totalCents,
     });
+
+    // Salva/atualiza automaticamente o cadastro do cliente pelo celular para autopreenchimento futuro
+    if (cleanWhatsapp.length >= 12) {
+      const now = new Date();
+      const docClean = onlyDigits(d.customerDocument) || null;
+      const isDelivery = d.deliveryType === 'delivery';
+      await db
+        .insert(customers)
+        .values({
+          phone: cleanWhatsapp,
+          name: d.customerName,
+          document: docClean,
+          email: d.customerEmail || null,
+          addressStreet: isDelivery ? d.addressStreet || null : null,
+          addressNumber: isDelivery ? d.addressNumber || null : null,
+          addressComplement: isDelivery ? d.addressComplement || null : null,
+          addressNeighborhood: isDelivery ? neighborhoodLabel : null,
+          addressReference: isDelivery ? d.addressReference || null : null,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: customers.phone,
+          set: {
+            name: d.customerName,
+            ...(docClean ? { document: docClean } : {}),
+            ...(d.customerEmail ? { email: d.customerEmail } : {}),
+            ...(isDelivery
+              ? {
+                  addressStreet: d.addressStreet || null,
+                  addressNumber: d.addressNumber || null,
+                  addressComplement: d.addressComplement || null,
+                  addressNeighborhood: neighborhoodLabel,
+                  addressReference: d.addressReference || null,
+                }
+              : {}),
+            updatedAt: now,
+          },
+        });
+    }
 
     const baseUrl =
       process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, '') ||

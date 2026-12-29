@@ -344,3 +344,17 @@ export const whatsappDispatchLogs = pgTable(
   },
   (table) => [index('whatsapp_dispatch_logs_store_idx').on(table.storeId)]
 );
+
+export const customers = pgTable('customers', {
+  phone: text('phone').primaryKey(),
+  name: text('name').notNull(),
+  document: text('document'),
+  email: text('email'),
+  addressStreet: text('address_street'),
+  addressNumber: text('address_number'),
+  addressComplement: text('address_complement'),
+  addressNeighborhood: text('address_neighborhood'),
+  addressReference: text('address_reference'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
