@@ -514,13 +514,14 @@ export function MerchantPanelClient({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               href="/planos"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-xs font-bold text-[#1A1A1A]"
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white text-xs font-extrabold text-[#1A1A1A] shadow-sm whitespace-nowrap"
             >
-              <CreditCard className="w-3.5 h-3.5 text-[#D93829]" />
-              Assinatura
+              <CreditCard className="w-3.5 h-3.5 text-[#D93829] shrink-0" />
+              <span className="sm:hidden">Assinar</span>
+              <span className="hidden sm:inline">Assinatura</span>
             </Link>
             {isSuperAdmin && (
               <Link
@@ -568,6 +569,13 @@ export function MerchantPanelClient({
           </div>
 
           <div className="flex flex-wrap gap-2 shrink-0">
+            <Link
+              href="/planos"
+              className="btn-hf-yellow text-xs min-h-[38px] px-3"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Assinar / Plano
+            </Link>
             <a
               href={SUPPORT_WHATSAPP_URL}
               target="_blank"
@@ -611,6 +619,26 @@ export function MerchantPanelClient({
             </p>
             <Link href="/planos" className="btn-hf-primary text-xs min-h-[38px]">
               Ativar plano agora
+            </Link>
+          </div>
+        )}
+
+        {!isSubscriptionExpired && initialSubscription?.status === 'trial' && (
+          <div className="p-4 rounded-xl bg-[#FFF6DC] border border-[#EAB32B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-sm font-black text-[#1A1A1A]">
+                Você está no período de teste grátis (7 dias)
+              </p>
+              <p className="text-xs text-[#5A4300]">
+                Válido até <strong>{formatDateBR(initialSubscription.currentPeriodEnd)}</strong>. Você já pode assinar o Plano Completo (R$ 49,90/mês) quando quiser!
+              </p>
+            </div>
+            <Link
+              href="/planos"
+              className="btn-hf-primary text-xs min-h-[40px] px-4 shrink-0"
+            >
+              <CreditCard className="w-4 h-4" />
+              Assinar plano agora
             </Link>
           </div>
         )}

@@ -557,13 +557,13 @@ export function StorefrontClient({
       {/* Banner e Cabeçalho Exclusivo da Loja (SEM link para marketplace!) */}
       <div className="bg-[#EAB32B]">
         <div className="max-w-4xl mx-auto">
-          <div className="relative h-36 sm:h-48 bg-[#1A1A1A] overflow-hidden">
+          <div className="relative h-32 sm:h-48 bg-[#1A1A1A] overflow-hidden">
             {store.bannerUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={store.bannerUrl}
                 alt={store.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-center"
               />
             ) : (
               <div className="w-full h-full bg-gradient-to-r from-[#D93829] via-[#E05324] to-[#EAB32B]" />
@@ -574,24 +574,24 @@ export function StorefrontClient({
           </div>
 
           <div className="bg-white px-4 pb-4 pt-3 border-b border-[#E6E6E6] shadow-sm">
-            <div className="flex items-start gap-3.5">
-              <div className="w-20 h-20 rounded-2xl border-4 border-white shadow-md overflow-hidden bg-[#EAB32B] shrink-0 -mt-10 relative z-10">
+            <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left gap-2.5 sm:gap-4">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-white shadow-md overflow-hidden bg-white shrink-0 -mt-12 sm:-mt-14 relative z-10">
                 {store.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={store.logoUrl}
                     alt={store.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center font-black text-2xl text-[#1A1A1A]">
+                  <div className="w-full h-full bg-[#EAB32B] flex items-center justify-center font-black text-2xl text-[#1A1A1A]">
                     {store.name.slice(0, 2).toUpperCase()}
                   </div>
                 )}
               </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0 flex-1 w-full">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <h1 className="text-xl sm:text-2xl font-black text-[#1A1A1A] leading-tight">
                     {store.name}
                   </h1>
@@ -610,13 +610,13 @@ export function StorefrontClient({
                     href={mapsUrl ?? '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-[#666] hover:text-[#D93829] mt-1"
+                    className="inline-flex items-center justify-center sm:justify-start gap-1 text-xs text-[#666] hover:text-[#D93829] mt-1 max-w-full"
                   >
                     <MapPin className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">{fullAddress}</span>
                   </a>
                 )}
-                <div className="flex flex-wrap gap-3 mt-2 text-xs font-bold text-[#333]">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mt-2 text-xs font-bold text-[#333]">
                   {store.acceptsDelivery && (
                     <span className="inline-flex items-center gap-1">
                       <Bike className="w-3.5 h-3.5 text-[#D93829]" />
