@@ -17,6 +17,11 @@ import {
   Sparkles,
   Loader2,
   Trash2,
+  MessageCircle,
+  Copy,
+  Check,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { SubscriptionStatusBadge } from './StatusBadge';
@@ -83,7 +88,7 @@ interface OverviewData {
 
 export default function AdminClient() {
   const [data, setData] = useState<OverviewData | null>(null);
-  const [tab, setTab] = useState<'stores' | 'users' | 'payments' | 'ai'>('stores');
+  const [tab, setTab] = useState<'stores' | 'users' | 'payments' | 'ai' | 'whatsapp'>('stores');
   const [error, setError] = useState('');
 
   // Parâmetros de IA DeepSeek
@@ -97,6 +102,20 @@ export default function AdminClient() {
   const [testingAi, setTestingAi] = useState(false);
   const [aiMsg, setAiMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // Robô WhatsApp (fila)
+  const [waRobot, setWaRobot] = useState<{
+    connected: boolean;
+    connectedAt: string | null;
+    phoneNumber: string | null;
+    queueToken: string;
+    queueUrl: string;
+    dispatchedCount: number;
+  } | null>(null);
+  const [showQueueToken, setShowQueueToken] = useState(false);
+  const [copiedField, setCopiedField] = useState<'url' | 'token' | null>(null);
+  const [waQueuePreview, setWaQueuePreview] = useState<string>('');
+  const [rotatingToken, setRotatingToken] = useState(false);
+
   const loadSettings = useCallback(async () => {
     const res = await fetch('/api/admin/settings', { cache: 'no-store' });
     if (!res.ok) return;
@@ -108,8 +127,50 @@ export default function AdminClient() {
       setAiHasKey(Boolean(s.hasDeepseekApiKey));
       setAiMaskedKey(s.maskedKey ?? '');
       setAiKeySource(s.keySource ?? 'none');
+      if (s.whatsappRobot) setWaRobot(s.whatsappRobot);
     }
   }, []);
+
+  async function copyText(field: 'url' | 'token', text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 2500);
+    } catch {
+      window.prompt('Copie o valor:', text);
+    }
+  }
+
+  async function rotateRobotToken() {
+    if (!window.confirm('Gerar novo token? O robô Windows 10 precisará atualizar o API_TOKEN no .env dele.')) return;
+    setRotatingToken(true);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rotateQueueToken: true }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.settings?.whatsappRobot) setWaRobot(json.settings.whatsappRobot);
+        setShowQueueToken(true);
+        setWaQueuePreview('Novo token gerado! Atualize o .env do robô no Windows 10.');
+      }
+    } finally {
+      setRotatingToken(false);
+    }
+  }
+
+  async function checkWaQueueNow() {
+    setWaQueuePreview('Consultando fila...');
+    const res = await fetch('/api/admin/whatsapp-queue', { cache: 'no-store' });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setWaQueuePreview(`Erro HTTP ${res.status}: ${json.error || 'falha'}`);
+      return;
+    }
+    setWaQueuePreview(`HTTP 200 OK — ${json.count} pedido(s) pendente(s) na fila agora.`);
+  }
 
   const load = useCallback(async () => {
     const res = await fetch('/api/admin/overview', { cache: 'no-store' });
@@ -275,6 +336,9 @@ export default function AdminClient() {
               <span className={`px-3 py-1 rounded-full border ${data.infra.aiConfigured ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
                 IA DeepSeek: {data.infra.aiConfigured ? `Ativa (${data.infra.aiModel})` : 'Não configurada'}
               </span>
+              <span className={`px-3 py-1 rounded-full border ${waRobot?.connected ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-[#DDD] text-[#555]'}`}>
+                Robô WhatsApp: {waRobot?.connected ? 'Conectado' : 'Aguardando'}
+              </span>
             </div>
 
             {/* KPIs */}
@@ -304,6 +368,7 @@ export default function AdminClient() {
                 { id: 'stores', label: `Lojas (${data.stores.length})` },
                 { id: 'users', label: `Usuários (${data.users.length})` },
                 { id: 'payments', label: `Pagamentos (${data.payments.length})` },
+                { id: 'whatsapp', label: 'Robô WhatsApp' },
                 { id: 'ai', label: 'IA / Parâmetros' },
               ].map((t) => (
                 <button
@@ -459,6 +524,113 @@ export default function AdminClient() {
                     )}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {tab === 'whatsapp' && (
+              <div className="hf-card p-6 space-y-5 max-w-2xl">
+                <div className="flex items-start gap-3">
+                  <span className="w-10 h-10 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0">
+                    <MessageCircle className="w-5 h-5" />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-black text-[#1A1A1A]">
+                      Robô WhatsApp — Fila de Novos Pedidos
+                    </h2>
+                    <p className="text-xs text-[#666]">
+                      Use estes dados no arquivo <code>.env</code> do robô local Windows 10 (<code>C:\HiperFome-WhatsApp</code>, porta <code>4546</code>) para notificar cada loja automaticamente ao receber um pedido novo.
+                    </p>
+                  </div>
+                </div>
+
+                <div className={`p-3.5 rounded-xl border text-xs font-bold flex flex-wrap items-center justify-between gap-2 ${
+                  waRobot?.connected
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`}>
+                  <span>
+                    Status: {waRobot?.connected ? 'CONECTADO' : 'Desconectado / Aguardando heartbeat'}
+                    {waRobot?.phoneNumber ? ` • ${waRobot.phoneNumber}` : ''}
+                    {waRobot?.connectedAt ? ` • Atualizado em ${formatDateTimeBR(waRobot.connectedAt)}` : ''}
+                  </span>
+                  <span>{waRobot?.dispatchedCount ?? 0} aviso(s) enviado(s)</span>
+                </div>
+
+                {waRobot && (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="hf-label">API_URL (endpoint da fila)</label>
+                      <div className="flex gap-2">
+                        <input
+                          readOnly
+                          className="hf-input font-mono text-xs bg-[#FAFAFA]"
+                          value={waRobot.queueUrl}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => copyText('url', waRobot.queueUrl)}
+                          className="btn-hf-secondary shrink-0 px-3 text-xs"
+                        >
+                          {copiedField === 'url' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                          {copiedField === 'url' ? 'Copiado' : 'Copiar'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="hf-label">API_TOKEN (token secreto Bearer de 64 chars hex)</label>
+                      <div className="flex gap-2">
+                        <input
+                          readOnly
+                          type={showQueueToken ? 'text' : 'password'}
+                          className="hf-input font-mono text-xs bg-[#FAFAFA]"
+                          value={waRobot.queueToken}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowQueueToken((v) => !v)}
+                          className="btn-hf-secondary shrink-0 px-3 text-xs"
+                          title="Mostrar/Ocultar"
+                        >
+                          {showQueueToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyText('token', waRobot.queueToken)}
+                          className="btn-hf-secondary shrink-0 px-3 text-xs"
+                        >
+                          {copiedField === 'token' ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                          {copiedField === 'token' ? 'Copiado' : 'Copiar'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={checkWaQueueNow}
+                        className="btn-hf-primary text-xs min-h-[40px]"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        Consultar fila pendente agora
+                      </button>
+                      <button
+                        type="button"
+                        disabled={rotatingToken}
+                        onClick={rotateRobotToken}
+                        className="btn-hf-secondary text-xs min-h-[40px]"
+                      >
+                        {rotatingToken ? 'Gerando...' : 'Gerar novo token'}
+                      </button>
+                    </div>
+
+                    {waQueuePreview && (
+                      <p className="text-xs font-bold text-[#333] bg-[#F5F5F5] border border-[#E0E0E0] rounded-lg px-3 py-2">
+                        {waQueuePreview}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

@@ -79,6 +79,11 @@ async function initDatabase(): Promise<AppDatabase> {
           to_regclass('public.stores') IS NOT NULL AS has_stores,
           to_regclass('public.orders') IS NOT NULL AS has_orders,
           to_regclass('public.platform_settings') IS NOT NULL AS has_pset,
+          to_regclass('public.whatsapp_dispatch_logs') IS NOT NULL AS has_wa_logs,
+          EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'platform_settings' AND column_name = 'whatsapp_queue_token_enc'
+          ) AS has_wa_col,
           EXISTS (SELECT 1 FROM products WHERE id = 'prd_demo_pizza_1') AS has_demo_pizza,
           (SELECT count(*)::int FROM plans) AS plans_count
       `);
@@ -87,6 +92,8 @@ async function initDatabase(): Promise<AppDatabase> {
             has_stores?: boolean;
             has_orders?: boolean;
             has_pset?: boolean;
+            has_wa_logs?: boolean;
+            has_wa_col?: boolean;
             has_demo_pizza?: boolean;
             plans_count?: number;
           }
@@ -95,6 +102,8 @@ async function initDatabase(): Promise<AppDatabase> {
         row?.has_stores &&
           row?.has_orders &&
           row?.has_pset &&
+          row?.has_wa_logs &&
+          row?.has_wa_col &&
           row?.has_demo_pizza &&
           (row?.plans_count ?? 0) > 0
       );

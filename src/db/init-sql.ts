@@ -240,6 +240,25 @@ CREATE TABLE IF NOT EXISTS platform_settings (
   ai_help_enabled boolean NOT NULL DEFAULT true,
   deepseek_api_key_enc text,
   deepseek_model text NOT NULL DEFAULT 'deepseek-chat',
+  notify_whatsapp_number text,
+  whatsapp_connected boolean NOT NULL DEFAULT false,
+  whatsapp_connected_at timestamptz,
+  whatsapp_queue_token_enc text,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE platform_settings ADD COLUMN IF NOT EXISTS notify_whatsapp_number text;
+ALTER TABLE platform_settings ADD COLUMN IF NOT EXISTS whatsapp_connected boolean NOT NULL DEFAULT false;
+ALTER TABLE platform_settings ADD COLUMN IF NOT EXISTS whatsapp_connected_at timestamptz;
+ALTER TABLE platform_settings ADD COLUMN IF NOT EXISTS whatsapp_queue_token_enc text;
+
+CREATE TABLE IF NOT EXISTS whatsapp_dispatch_logs (
+  job_key text PRIMARY KEY,
+  store_id text,
+  order_id text,
+  kind text NOT NULL,
+  recipient_phone text,
+  sent_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS whatsapp_dispatch_logs_store_idx ON whatsapp_dispatch_logs(store_id);
 `;

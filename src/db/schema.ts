@@ -325,5 +325,22 @@ export const platformSettings = pgTable('platform_settings', {
   aiHelpEnabled: boolean('ai_help_enabled').default(true).notNull(),
   deepseekApiKeyEnc: text('deepseek_api_key_enc'),
   deepseekModel: text('deepseek_model').default('deepseek-chat').notNull(),
+  notifyWhatsappNumber: text('notify_whatsapp_number'),
+  whatsappConnected: boolean('whatsapp_connected').default(false).notNull(),
+  whatsappConnectedAt: timestamp('whatsapp_connected_at', { withTimezone: true }),
+  whatsappQueueTokenEnc: text('whatsapp_queue_token_enc'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const whatsappDispatchLogs = pgTable(
+  'whatsapp_dispatch_logs',
+  {
+    jobKey: text('job_key').primaryKey(),
+    storeId: text('store_id'),
+    orderId: text('order_id'),
+    kind: text('kind').notNull(),
+    recipientPhone: text('recipient_phone'),
+    sentAt: timestamp('sent_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('whatsapp_dispatch_logs_store_idx').on(table.storeId)]
+);
