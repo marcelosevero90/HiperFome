@@ -91,6 +91,7 @@ async function initDatabase(): Promise<AppDatabase> {
             WHERE table_schema = 'public' AND table_name = 'stores' AND column_name = 'status_notify_mode'
           ) AS has_store_notify_mode,
           EXISTS (SELECT 1 FROM products WHERE id = 'prd_demo_pizza_1') AS has_demo_pizza,
+          EXISTS (SELECT 1 FROM stores WHERE slug = 'sabor-caseiro-mondai') AS has_mondai_demo,
           (SELECT count(*)::int FROM plans) AS plans_count
       `);
       const row = check.rows[0] as
@@ -104,6 +105,7 @@ async function initDatabase(): Promise<AppDatabase> {
             has_wa_col?: boolean;
             has_store_notify_mode?: boolean;
             has_demo_pizza?: boolean;
+            has_mondai_demo?: boolean;
             plans_count?: number;
           }
         | undefined;
@@ -117,6 +119,7 @@ async function initDatabase(): Promise<AppDatabase> {
           row?.has_wa_col &&
           row?.has_store_notify_mode &&
           row?.has_demo_pizza &&
+          row?.has_mondai_demo &&
           (row?.plans_count ?? 0) > 0
       );
     } catch {

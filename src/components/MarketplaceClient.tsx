@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Sparkles,
   MessageCircle,
+  X,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { PwaInstallButton } from './PwaInstallButton';
@@ -54,6 +55,14 @@ const SEGMENTS = [
   'Bebidas',
 ];
 
+function normalizeSearch(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export function MarketplaceClient({
   initialStores,
 }: {
@@ -62,6 +71,8 @@ export function MarketplaceClient({
   const [stores] = useState(initialStores);
   const [query, setQuery] = useState('');
   const [activeSegment, setActiveSegment] = useState('Todas');
+  const [selectedState, setSelectedState] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
   const [recentCount, setRecentCount] = useState(0);
 
   useEffect(() => {
@@ -76,22 +87,74 @@ export function MarketplaceClient({
     }
   }, []);
 
+  const availableStates = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of stores) {
+      const st = s.state?.trim().toUpperCase();
+      if (st) set.add(st);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [stores]);
+
+  const availableCities = useMemo(() => {
+    const map = new Map<string, { city: string; state: string; key: string }>();
+    for (const s of stores) {
+      const city = s.city?.trim();
+      const state = s.state?.trim().toUpperCase() ?? '';
+      if (!city) continue;
+      if (selectedState && state !== selectedState) continue;
+      const key = `${normalizeSearch(city)}|${state}`;
+      if (!map.has(key)) {
+        map.set(key, { city, state, key });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      a.city.localeCompare(b.city, 'pt-BR') || a.state.localeCompare(b.state, 'pt-BR')
+    );
+  }, [stores, selectedState]);
+
+  function handleStateChange(nextState: string) {
+    setSelectedState(nextState);
+    if (selectedCity && nextState) {
+      const belongs = stores.some(
+        (s) =>
+          (s.state?.trim().toUpperCase() ?? '') === nextState &&
+          normalizeSearch(s.city ?? '') === normalizeSearch(selectedCity)
+      );
+      if (!belongs) setSelectedCity('');
+    }
+  }
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeSearch(query);
+    const segNorm = normalizeSearch(activeSegment);
+    const cityNorm = normalizeSearch(selectedCity);
     return stores.filter((s) => {
+      if (selectedState && (s.state?.trim().toUpperCase() ?? '') !== selectedState) {
+        return false;
+      }
+      if (cityNorm && normalizeSearch(s.city ?? '') !== cityNorm) {
+        return false;
+      }
       if (
         activeSegment !== 'Todas' &&
-        !s.segment.toLowerCase().includes(activeSegment.toLowerCase())
+        !normalizeSearch(s.segment).includes(segNorm)
       ) {
         return false;
       }
       if (q) {
-        const hay = `${s.name} ${s.segment} ${s.city ?? ''} ${s.description ?? ''}`.toLowerCase();
+        const hay = normalizeSearch(
+          `${s.name} ${s.segment} ${s.city ?? ''} ${s.state ?? ''} ${s.description ?? ''}`
+        );
         return hay.includes(q);
       }
       return true;
     });
-  }, [stores, query, activeSegment]);
+  }, [stores, query, activeSegment, selectedState, selectedCity]);
+
+  const activeLocationLabel = selectedCity
+    ? `${selectedCity}${selectedState ? ` - ${selectedState}` : ''}`
+    : selectedState || '';
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#F4F4F4] pb-20 md:pb-8">
@@ -149,6 +212,55 @@ export function MarketplaceClient({
             />
           </div>
 
+          <div className="mt-2.5 max-w-xl mx-auto flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div className="flex items-center gap-1.5 bg-white/95 rounded-xl px-3 h-10 shadow-sm border border-[#D49D1A]/30 shrink-0 w-[132px] sm:w-[138px]">
+              <MapPin className="w-4 h-4 text-[#D93829] shrink-0" />
+              <select
+                aria-label="Filtrar por estado (UF)"
+                value={selectedState}
+                onChange={(e) => handleStateChange(e.target.value)}
+                className="w-full bg-transparent text-xs sm:text-sm font-bold text-[#1A1A1A] outline-none cursor-pointer"
+              >
+                <option value="">Todas UFs</option>
+                {availableStates.map((uf) => (
+                  <option key={uf} value={uf}>
+                    {uf}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center bg-white/95 rounded-xl px-3 h-10 shadow-sm border border-[#D49D1A]/30 flex-1 min-w-[160px]">
+              <select
+                aria-label="Filtrar por cidade"
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
+                className="w-full bg-transparent text-xs sm:text-sm font-bold text-[#1A1A1A] outline-none cursor-pointer"
+              >
+                <option value="">Todas as cidades</option>
+                {availableCities.map((c) => (
+                  <option key={c.key} value={c.city}>
+                    {selectedState || !c.state ? c.city : `${c.city} - ${c.state}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {(selectedState || selectedCity) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedState('');
+                  setSelectedCity('');
+                }}
+                className="inline-flex items-center gap-1 h-10 px-3 rounded-xl bg-[#1A1A1A] text-white text-xs font-bold hover:bg-[#333] cursor-pointer shrink-0 shadow-sm"
+              >
+                <X className="w-3.5 h-3.5" />
+                Limpar
+              </button>
+            )}
+          </div>
+
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 md:hidden">
             <Link
               href="/entrar"
@@ -183,10 +295,16 @@ export function MarketplaceClient({
 
         {/* Lista de lojas */}
         <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg sm:text-xl font-black text-[#1A1A1A] flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="text-lg sm:text-xl font-black text-[#1A1A1A] flex flex-wrap items-center gap-2">
               <Store className="w-5 h-5 text-[#D93829]" />
-              Lojas disponíveis ({filtered.length})
+              <span>Lojas disponíveis ({filtered.length})</span>
+              {activeLocationLabel && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFF6DC] border border-[#EAB32B] text-xs font-bold text-[#1A1A1A]">
+                  <MapPin className="w-3 h-3 text-[#D93829]" />
+                  {activeLocationLabel}
+                </span>
+              )}
             </h2>
           </div>
 
@@ -199,6 +317,8 @@ export function MarketplaceClient({
                 onClick={() => {
                   setQuery('');
                   setActiveSegment('Todas');
+                  setSelectedState('');
+                  setSelectedCity('');
                 }}
                 className="btn-hf-secondary mt-2 text-sm"
               >
@@ -283,6 +403,7 @@ export function MarketplaceClient({
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-[#888]" />
                         {store.city}
+                        {store.state ? ` - ${store.state}` : ''}
                       </span>
                     )}
                   </div>

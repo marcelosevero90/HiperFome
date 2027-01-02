@@ -6,11 +6,21 @@ import { isStoreOpenNow } from '@/lib/store-hours';
 
 export const dynamic = 'force-dynamic';
 
+function normalizeSearch(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const q = (searchParams.get('q') ?? '').trim().toLowerCase();
-    const segment = (searchParams.get('segment') ?? '').trim().toLowerCase();
+    const q = normalizeSearch(searchParams.get('q') ?? '');
+    const segment = normalizeSearch(searchParams.get('segment') ?? '');
+    const stateFilter = (searchParams.get('state') ?? '').trim().toUpperCase();
+    const cityFilter = normalizeSearch(searchParams.get('city') ?? '');
 
     const db = await getDb();
     const [allStores, allSubs, allZones] = await Promise.all([
@@ -41,12 +51,20 @@ export async function GET(req: Request) {
     const list = allStores
       .filter((s) => s.publishedInMarketplace && activeStoreIds.has(s.id))
       .filter((s) => {
+        if (stateFilter && (s.state?.trim().toUpperCase() ?? '') !== stateFilter) {
+          return false;
+        }
+        if (cityFilter && normalizeSearch(s.city ?? '') !== cityFilter) {
+          return false;
+        }
         if (q) {
-          const hay = `${s.name} ${s.segment} ${s.city ?? ''} ${s.description ?? ''}`.toLowerCase();
+          const hay = normalizeSearch(
+            `${s.name} ${s.segment} ${s.city ?? ''} ${s.state ?? ''} ${s.description ?? ''}`
+          );
           if (!hay.includes(q)) return false;
         }
         if (segment && segment !== 'todas') {
-          if (!s.segment.toLowerCase().includes(segment)) return false;
+          if (!normalizeSearch(s.segment).includes(segment)) return false;
         }
         return true;
       })
