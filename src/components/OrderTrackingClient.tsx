@@ -14,12 +14,18 @@ import {
   ArrowLeft,
   Copy,
   Check,
+  Globe,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { OrderStatusBadge } from './StatusBadge';
 import { formatCentsBRL, formatDateTimeBR } from '@/lib/validators';
 import { ORDER_STATUS_META, type OrderItemSnapshot } from '@/lib/whatsapp-messages';
-import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
+import {
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+  COMPANY_NAME,
+  COMPANY_WEBSITE_URL,
+} from '@/lib/support';
 
 interface TrackingData {
   order: {
@@ -335,7 +341,7 @@ export function OrderTrackingClient({ token }: { token: string }) {
         <p className="text-center text-xs text-[#777]">
           Esta página atualiza automaticamente a cada 15 segundos.
         </p>
-        <p className="text-center text-xs">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
           <a
             href={SUPPORT_WHATSAPP_URL}
             target="_blank"
@@ -345,7 +351,17 @@ export function OrderTrackingClient({ token }: { token: string }) {
             <MessageCircle className="w-3.5 h-3.5" />
             Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
           </a>
-        </p>
+          <span className="text-[#CCC]">•</span>
+          <a
+            href={COMPANY_WEBSITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-bold text-[#444] hover:text-[#D93829] hover:underline"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            {COMPANY_NAME}
+          </a>
+        </div>
       </main>
     </div>
   );

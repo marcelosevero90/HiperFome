@@ -21,6 +21,7 @@ import {
   CreditCard,
   Edit3,
   Bot,
+  Globe,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { OrderStatusBadge, SubscriptionStatusBadge } from './StatusBadge';
@@ -30,7 +31,13 @@ import { AiAssistantWidget } from './AiAssistantWidget';
 import { formatCentsBRL, formatDateTimeBR, formatDateBR } from '@/lib/validators';
 import { parseHours, parsePaymentMethods, type DayHour } from '@/lib/store-hours';
 import { ORDER_STATUS_META, type OrderItemSnapshot } from '@/lib/whatsapp-messages';
-import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
+import {
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+  COMPANY_NAME,
+  COMPANY_WEBSITE_URL,
+  COMPANY_WEBSITE_LABEL,
+} from '@/lib/support';
 
 interface OrderRow {
   id: string;
@@ -1723,15 +1730,26 @@ export function MerchantPanelClient({
       )}
 
       <footer className="max-w-6xl mx-auto px-4 pt-2 pb-6 text-center text-xs text-[#777] no-print">
-        <a
-          href={SUPPORT_WHATSAPP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 font-bold text-[#128C7E] hover:underline"
-        >
-          <MessageCircle className="w-3.5 h-3.5" />
-          Precisa de ajuda? Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
-        </a>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <a
+            href={SUPPORT_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-bold text-[#128C7E] hover:underline"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            Precisa de ajuda? Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
+          </a>
+          <a
+            href={COMPANY_WEBSITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-bold text-[#444] hover:text-[#D93829] hover:underline"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            {COMPANY_NAME} ({COMPANY_WEBSITE_LABEL})
+          </a>
+        </div>
       </footer>
 
       {/* Confirmação antes de abrir WhatsApp do cliente */}

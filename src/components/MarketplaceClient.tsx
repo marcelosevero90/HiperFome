@@ -15,12 +15,19 @@ import {
   ArrowRight,
   Sparkles,
   MessageCircle,
+  Globe,
   X,
 } from 'lucide-react';
 import { HiperFomeLogo } from './HiperFomeLogo';
 import { PwaInstallButton } from './PwaInstallButton';
 import { formatCentsBRL } from '@/lib/validators';
-import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
+import {
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+  COMPANY_NAME,
+  COMPANY_WEBSITE_URL,
+  COMPANY_WEBSITE_LABEL,
+} from '@/lib/support';
 
 export interface MarketplaceStoreItem {
   id: string;
@@ -175,6 +182,15 @@ export function MarketplaceClient({
             <Link href="/planos" className="hover:text-[#D93829]">
               Para Lojistas
             </Link>
+            <a
+              href={COMPANY_WEBSITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:text-[#D93829]"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              {COMPANY_NAME}
+            </a>
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -442,7 +458,7 @@ export function MarketplaceClient({
           <p className="font-bold text-[#444]">
             HIPER FOME — Pra hora que a fome te ataca
           </p>
-          <p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <a
               href={SUPPORT_WHATSAPP_URL}
               target="_blank"
@@ -452,9 +468,27 @@ export function MarketplaceClient({
               <MessageCircle className="w-3.5 h-3.5" />
               Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
             </a>
-          </p>
+            <a
+              href={COMPANY_WEBSITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1A1A1A]/10 text-[#1A1A1A] font-bold hover:bg-[#1A1A1A]/20"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#D93829]" />
+              Site {COMPANY_NAME} ({COMPANY_WEBSITE_LABEL})
+            </a>
+          </div>
           <p>
-            © {new Date().getFullYear()} FMS Sistemas •{' '}
+            © {new Date().getFullYear()}{' '}
+            <a
+              href={COMPANY_WEBSITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold hover:text-[#1A1A1A]"
+            >
+              {COMPANY_NAME}
+            </a>{' '}
+            •{' '}
             <a href="mailto:contato@fmssistemas.com.br" className="underline">
               contato@fmssistemas.com.br
             </a>

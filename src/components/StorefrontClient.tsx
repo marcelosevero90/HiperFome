@@ -23,6 +23,7 @@ import {
   Bike,
   Store as StoreIcon,
   CalendarClock,
+  Globe,
 } from 'lucide-react';
 import { NativeDialog } from './NativeDialog';
 import { PwaInstallButton } from './PwaInstallButton';
@@ -33,7 +34,12 @@ import {
   buildWhatsappUrl,
 } from '@/lib/validators';
 import type { DayHour, PaymentMethodsConfig } from '@/lib/store-hours';
-import { SUPPORT_WHATSAPP_DISPLAY, SUPPORT_WHATSAPP_URL } from '@/lib/support';
+import {
+  SUPPORT_WHATSAPP_DISPLAY,
+  SUPPORT_WHATSAPP_URL,
+  COMPANY_NAME,
+  COMPANY_WEBSITE_URL,
+} from '@/lib/support';
 
 export interface StoreOptionItem {
   id: string;
@@ -1575,15 +1581,27 @@ export function StorefrontClient({
         )}
 
         <footer className="pt-6 pb-2 text-center text-[11px] text-[#777]">
-          <a
-            href={SUPPORT_WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-[#666] hover:text-[#128C7E]"
-          >
-            <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
-            Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
-          </a>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <a
+              href={SUPPORT_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-[#666] hover:text-[#128C7E]"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+              Suporte Hiper Fome: {SUPPORT_WHATSAPP_DISPLAY}
+            </a>
+            <span className="text-[#CCC]">•</span>
+            <a
+              href={COMPANY_WEBSITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-[#666] hover:text-[#D93829]"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              {COMPANY_NAME}
+            </a>
+          </div>
         </footer>
       </main>
 
