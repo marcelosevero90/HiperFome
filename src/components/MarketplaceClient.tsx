@@ -182,15 +182,6 @@ export function MarketplaceClient({
             <Link href="/planos" className="hover:text-[#D93829]">
               Para Lojistas
             </Link>
-            <a
-              href={COMPANY_WEBSITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-[#D93829]"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              {COMPANY_NAME}
-            </a>
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
